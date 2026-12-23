@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Games importer</title>
+<style>
+  :root {
+    --bg: #1b1925; --surface: #252233; --raised: #2f2b41; --border: #3b3650;
+    --text: #f7f5fb; --dim: #aba4bc; --pink: #ff3d7f; --cyan: #2de2c5; --lime: #cdfa4c; --warn: #ffb02e; --bad: #ff6b8e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: 26px; letter-spacing: -.02em; }
+  .sub { margin-top: 6px; color: var(--dim); font-size: 14px; }
+  .proj { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--dim); border: 1px solid var(--border); }
+
+  .drop {
+    margin-top: 22px; padding: 38px 18px; text-align: center; cursor: pointer; border-radius: 20px;
+    background: var(--surface); border: 2px dashed var(--border); transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--lime); background: var(--raised); }
+  .drop:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+  .drop b { display: block; font-size: 17px; }
+  .drop span { display: block; margin-top: 4px; color: var(--dim); font-size: 13.5px; }
+  .drop input { display: none; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip { padding: 8px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); font-size: 13px; color: var(--dim); }
+  .chip b { display: block; font-size: 20px; color: var(--text); line-height: 1.1; }
+
+  .box { margin-top: 18px; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); }
+  .box h2 { font-size: 14px; margin-bottom: 8px; }
+  .box.warn { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); }
+  .box.warn h2 { color: var(--warn); }
+  .box.err { border-color: color-mix(in srgb, var(--bad) 55%, var(--border)); }
+  .box.err h2 { color: var(--bad); }
+  .box ul { list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--dim); }
+  .box li code, .tree code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); }
+
+  details.genre { margin-top: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+  details.genre summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-weight: 700; }
+  details.genre summary::-webkit-details-marker { display: none; }
+  details.genre summary::after { content: "+"; margin-left: auto; color: var(--cyan); font-size: 20px; }
+  details.genre[open] summary::after { content: "–"; }
+  .count { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; color: #0d0b10; background: var(--cyan); }
+  .games { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .game { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  .game:first-child { border-top: 0; }
+  .game .n { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .game .c { flex: none; font-size: 12.5px; color: var(--dim); text-align: right; max-width: 55%; overflow-wrap: anywhere; }
+  .game .c.has { color: var(--lime); }
+
+  .opts { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+  label.opt { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+  label.opt input { margin-top: 4px; accent-color: var(--lime); width: 16px; height: 16px; }
+  label.opt small { display: block; color: var(--dim); font-size: 12.5px; }
+
+  .actions { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+  button.go {
+    all: unset; box-sizing: border-box; cursor: pointer; padding: 13px 22px; border-radius: 14px; font-weight: 800; font-size: 15px;
+    color: #10140a; background: linear-gradient(135deg, var(--lime), #9ee62c); transition: transform .12s, opacity .15s;
+  }
+  button.go:active { transform: scale(.98); }
+  button.go[disabled] { opacity: .4; cursor: not-allowed; }
+  button.go:focus-visible, button.ghost:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  button.ghost { all: unset; box-sizing: border-box; cursor: pointer; padding: 13px 18px; border-radius: 14px; font-weight: 700; font-size: 15px; color: var(--text); border: 1.5px solid var(--border); }
+  button.ghost:hover { border-color: var(--dim); }
+
+  .bar { margin-top: 18px; height: 10px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--pink), var(--cyan)); transition: width .25s; }
+  .log { margin-top: 12px; display: flex; flex-direction: column; gap: 4px; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .log div { color: var(--dim); }
+  .log .ok { color: var(--cyan); }
+  .log .bad { color: var(--bad); }
+  .done { margin-top: 18px; padding: 16px; border-radius: 16px; background: color-mix(in srgb, var(--cyan) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--cyan) 50%, var(--border)); }
+  .done b { display: block; margin-bottom: 4px; }
+  .hint { margin-top: 24px; font-size: 12.5px; color: var(--dim); }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Games importer</h1>
+  <p class="sub">Drop a zip of genres, games and cities. It is read here in your browser, shown to you, and pushed to Firebase as it is.</p>
+  <span class="proj" id="proj"></span>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose or drop a zip file">
+    <b id="dropTitle">Drop your zip here</b>
+    <span id="dropSub">or tap to choose it</span>
+    <input type="file" id="file" accept=".zip,application/zip,application/x-zip-compressed">
+  </div>
+
+  <div id="out" hidden>
+    <div class="chips" id="chips"></div>
+    <div id="problems"></div>
+    <div id="tree"></div>
+
+    <div class="opts">
+      <label class="opt"><input type="checkbox" id="optCheck"><span>Check only<small>Reads Firebase and shows what would change. Nothing is written.</small></span></label>
+      <label class="opt"><input type="checkbox" id="optOver"><span>Overwrite games that are already in Firebase<small>Off by default: a game that already exists keeps its details (cities in the zip are still added).</small></span></label>
+    </div>
+
+    <div class="actions">
+      <button class="go" id="push">Push to Firebase</button>
+      <button class="ghost" id="reset">Start over</button>
+    </div>
+
+    <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+    <div class="log" id="log"></div>
+    <div class="done" id="done" hidden></div>
+  </div>
+
+  <p class="hint">Layouts it understands are in GAMES-ZIP-SPEC.md. A game with no cities needs nothing: its location is the game's own name.</p>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+// ---------------------------------------------------------------- Firebase (the public web config; nothing secret)
+const firebaseConfig = {
+  apiKey: "AIzaSyAZq5n-21cQxCqbwaTuuQxOoo06II3Ut_Q",
+  authDomain: "gamerssocial-club.firebaseapp.com",
+  projectId: "gamerssocial-club",
+  storageBucket: "gamerssocial-club.firebasestorage.app",
+  messagingSenderId: "463513496476",
+  appId: "1:463513496476:web:66c4458eb8b68e12323659",
+  measurementId: "G-JWR0R9T3VQ",
+};
+const db = getFirestore(initializeApp(firebaseConfig));
+document.getElementById("proj").textContent = "Firebase project: " + firebaseConfig.projectId;
+
+// ---------------------------------------------------------------- the catalogue rules (same as lib/games.js in the app)
+const GENRES = [
+  ["action", "Action"], ["action-adventure", "Action-adventure"], ["adventure", "Adventure"], ["rpg", "RPG"], ["jrpg", "JRPG"],
+  ["shooter", "Shooter"], ["battle-royale", "Battle royale"], ["fighting", "Fighting"], ["platformer", "Platformer"],
+  ["metroidvania", "Metroidvania"], ["roguelike", "Roguelike"], ["racing", "Racing"], ["sports", "Sports"], ["strategy", "Strategy"],
+  ["simulation", "Simulation"], ["sandbox", "Sandbox"], ["survival", "Survival"], ["horror", "Horror"], ["stealth", "Stealth"],
+  ["puzzle", "Puzzle"], ["roblox", "Roblox"], ["mmo", "MMO"], ["moba", "MOBA"], ["card-board", "Card & board"], ["rhythm", "Rhythm & music"], ["party", "Party"],
+].map(([id, label]) => ({ id, label }));
+const GAMES_PER_DOC = 400, MAX_PLACES = 300;
+
+const clean = (v, max = 80) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+const slugify = (name) =>
+  clean(name, 120).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+
+function cleanEntry(raw) {
+  const name = clean(raw?.name, 80);
+  if (!name) return null;
+  const year = Number.isInteger(raw?.year) && raw.year >= 1970 && raw.year <= 2100 ? raw.year : null;
+  const studio = clean(raw?.studio, 60);
+  const aliases = [...new Set((Array.isArray(raw?.aliases) ? raw.aliases : []).map((a) => clean(a, 40)).filter(Boolean))].slice(0, 8);
+  const e = { name };
+  if (year) e.year = year;
+  if (studio) e.studio = studio;
+  if (aliases.length) e.aliases = aliases;
+  return e;
+}
+function cleanPlaces(list) {
+  const seen = new Set(), out = [];
+  for (const it of list) {
+    const name = clean(it?.name, 60);
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    out.push({ name, sub: clean(it?.sub, 80) });
+    if (out.length >= MAX_PLACES) break;
+  }
+  return out;
+}
+// "Los Santos | The sun-bleached city", "Los Santos - The city" or {name, sub}
+function parseCity(c) {
+  if (typeof c === "string") {
+    const bar = c.indexOf("|");
+    if (bar >= 0) return { name: c.slice(0, bar), sub: c.slice(bar + 1) };
+    const dash = c.search(/\s[-–—]\s/);
+    if (dash >= 0) return { name: c.slice(0, dash), sub: c.slice(dash).replace(/^\s[-–—]\s/, "") };
+    return { name: c, sub: "" };
+  }
+  return { name: c?.name, sub: c?.sub ?? c?.description };
+}
+function citiesOf(raw) {
+  let list = raw?.cities ?? raw?.places ?? [];
+  if (typeof list === "string") list = list.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  return cleanPlaces((Array.isArray(list) ? list : []).map(parseCity));
+}
+function genreOf(key) {
+  const s = slugify(String(key));
+  return GENRES.find((g) => g.id === s || slugify(g.label) === s) || null;
+}
+
+// ---------------------------------------------------------------- reading the zip (no libraries: the browser can inflate)
+async function readZip(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let e = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 22 - 65535); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error("That does not look like a zip file.");
+  const count = dv.getUint16(e + 10, true);
+  let p = dv.getUint32(e + 16, true);
+  if (count === 0xffff || p === 0xffffffff) throw new Error("Zip64 files are not supported. Make a normal zip.");
+  const utf8 = new TextDecoder("utf-8");
+  const files = [];
+  for (let n = 0; n < count; n++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error("The zip is damaged.");
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = utf8.decode(u8.subarray(p + 46, p + 46 + nlen)).replace(/\\/g, "/");
+    files.push({ name, method, csize, off });
+    p += 46 + nlen + elen + clen;
+  }
+  const text = async (f) => {
+    const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+    const data = u8.subarray(start, start + f.csize);
+    if (f.method === 0) return utf8.decode(data);
+    if (f.method !== 8) throw new Error("unsupported compression");
+    const out = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+    return utf8.decode(out).replace(/^\uFEFF/, "");
+  };
+  return { files, text };
+}
+
+// ---------------------------------------------------------------- the zip's layout -> { genres: Map(id -> games[]), problems[] }
+const JUNK = (seg) => seg.startsWith(".") || seg === "__MACOSX" || seg.toLowerCase() === "thumbs.db";
+async function parseZip(buf) {
+  const zip = await readZip(buf);
+  const problems = [];
+  let items = zip.files
+    .filter((f) => !f.name.endsWith("/"))
+    .map((f) => ({ f, segs: f.name.split("/").filter(Boolean) }))
+    .filter((x) => x.segs.length && !x.segs.some(JUNK));
+  // A zip made from a folder usually has that folder as its only top level: step into it.
+  const firsts = new Set(items.map((x) => x.segs[0]));
+  if (firsts.size === 1 && items.every((x) => x.segs.length > 1) && !genreOf([...firsts][0])) items = items.map((x) => ({ ...x, segs: x.segs.slice(1) }));
+
+  const entries = []; // { genre, raw, fallback, key, from }
+  const note = (msg) => problems.push({ level: "warn", msg });
+  // key: games that arrive from several files of ONE folder (game.json + cities.txt) share it and are merged.
+  const add = (genre, raw, from, key, fallback = "") => {
+    const r = { ...(raw && typeof raw === "object" ? raw : {}) };
+    if (typeof r.aliases === "string") r.aliases = r.aliases.split(",");
+    if (typeof r.year === "string" && /^\d{4}$/.test(r.year.trim())) r.year = parseInt(r.year, 10);
+    if (!clean(r.name, 80) && !fallback) return note(`${from}: a game has no name (skipped)`);
+    entries.push({ genre, raw: r, fallback, key: key || from + "#" + entries.length, from });
+  };
+  const json = async (x) => {
+    try { return JSON.parse(await zip.text(x.f)); }
+    catch (err) { problems.push({ level: "error", msg: `${x.f.name}: ${err.message || "cannot read this file"}` }); return undefined; }
+  };
+  const asList = (v) => (Array.isArray(v) ? v : v && Array.isArray(v.games) ? v.games : v && typeof v === "object" && v.name ? [v] : null);
+
+  for (const x of items) {
+    const { segs } = x, path = x.f.name, base = segs[segs.length - 1], lower = base.toLowerCase();
+    const ext = lower.includes(".") ? lower.split(".").pop() : "";
+    const stem = base.replace(/\.[^.]+$/, "");
+    if (!["json", "txt"].includes(ext)) { if (!/^readme/i.test(base)) note(`${path}: ignored (only .json and .txt files are read)`); continue; }
+
+    // games.json at the top: { "rpg": [ {game}, ... ], "racing": [ ... ] } or [ { genre, ...game } ]
+    if (segs.length === 1 && lower === "games.json") {
+      const data = await json(x);
+      if (data === undefined) continue;
+      const pairs = Array.isArray(data) ? data.map((g) => [g?.genre, g]) : Object.entries(data).flatMap(([k, v]) => (asList(v) || (v && typeof v === "object" ? Object.entries(v).map(([n, g]) => ({ name: n, ...g })) : [])).map((g) => [k, g]));
+      for (const [k, g] of pairs) {
+        const genre = genreOf(k ?? "");
+        if (!genre) { note(`games.json: unknown genre "${k}" (skipped ${clean(g?.name) || "a game"})`); continue; }
+        add(genre, g, "games.json", undefined, "");
+      }
+      continue;
+    }
+    if (segs.length === 1) { note(`${path}: ignored (put games inside a genre folder)`); continue; }
+
+    const genre = genreOf(segs[0]);
+    if (!genre) { note(`${path}: "${segs[0]}" is not a genre name (skipped)`); continue; }
+
+    if (segs.length === 2) { // genre/Game.json  or  genre/Game.txt (cities only)
+      if (ext === "json") {
+        const data = await json(x);
+        if (data === undefined) continue;
+        if (Array.isArray(data) || (data && Array.isArray(data.games))) { for (const g of asList(data)) add(genre, g, path); }
+        else if (data && typeof data === "object") add(genre, data, path, undefined, stem);
+        else problems.push({ level: "error", msg: `${path}: expected a game object (or a list of them)` });
+      } else add(genre, { cities: await zip.text(x.f) }, path, undefined, stem);
+      continue;
+    }
+    if (segs.length === 3) { // genre/Game/game.json | cities.json | cities.txt
+      const game = segs[1];
+      if (ext === "json") {
+        const data = await json(x);
+        if (data === undefined) continue;
+        const dir = segs[0] + "/" + game;
+        if (["cities.json", "places.json"].includes(lower)) add(genre, { cities: Array.isArray(data) ? data : data?.cities ?? data?.places }, path, dir, game);
+        else add(genre, data && typeof data === "object" && !Array.isArray(data) ? data : {}, path, dir, game);
+      } else if (["cities.txt", "places.txt"].includes(lower)) add(genre, { cities: await zip.text(x.f) }, path, segs[0] + "/" + game, game);
+      else note(`${path}: ignored (name it cities.txt, cities.json or game.json)`);
+      continue;
+    }
+    note(`${path}: ignored (too deep: genre/Game/file)`);
+  }
+
+  // Merge files of one folder, then name each game (a name written in the JSON beats the folder's name).
+  const merged = new Map();
+  for (const e of entries) {
+    const prev = merged.get(e.key);
+    if (!prev) { merged.set(e.key, { ...e, raw: { ...e.raw } }); continue; }
+    const name = clean(e.raw.name, 80) || prev.raw.name;
+    prev.raw = { ...prev.raw, ...e.raw, name };
+    prev.fallback = prev.fallback || e.fallback;
+  }
+  const genres = new Map();
+  const bySlug = new Map(); // genre|slug -> game, to catch the same game written twice
+  const seenSlug = new Map(); // slug -> genre label, a game should live in one genre only
+  for (const e of merged.values()) {
+    const raw = { ...e.raw, name: clean(e.raw.name, 80) || e.fallback };
+    const slug = slugify(raw.name);
+    if (!slug) { note(`${e.from}: the game name has no usable letters (skipped)`); continue; }
+    const k = e.genre.id + "|" + slug;
+    if (bySlug.has(k)) { note(`${raw.name} (${e.genre.label}) is defined twice. The later file wins.`); Object.assign(bySlug.get(k), raw); continue; }
+    bySlug.set(k, raw);
+    if (seenSlug.has(slug) && seenSlug.get(slug) !== e.genre.label) note(`${raw.name} appears under ${seenSlug.get(slug)} and ${e.genre.label}. A game should be in one genre.`);
+    seenSlug.set(slug, e.genre.label);
+    if (!genres.has(e.genre.id)) genres.set(e.genre.id, { genre: e.genre, games: [] });
+    genres.get(e.genre.id).games.push(raw);
+  }
+  return { genres, problems };
+}
+
+// ---------------------------------------------------------------- merging a genre's games into its Firestore pages
+function planImport(maps, incoming, overwrite) {
+  const pages = maps.map((m) => ({ ...m }));
+  if (!pages.length) pages.push({});
+  const where = new Map();
+  pages.forEach((m, i) => Object.keys(m).forEach((s) => where.set(s, i)));
+  const out = { maps: pages, touched: new Set(), added: [], existing: [], overwritten: [], places: {}, total: 0 };
+  const seen = new Set();
+  for (const raw of incoming) {
+    const slug = slugify(raw.name), entry = cleanEntry(raw);
+    if (!slug || !entry || seen.has(slug)) continue;
+    seen.add(slug);
+    const items = citiesOf(raw);
+    if (items.length) out.places[slug] = items;
+    if (where.has(slug)) {
+      const i = where.get(slug), had = pages[i][slug];
+      if (overwrite) {
+        pages[i][slug] = { ...entry, ...(items.length || had.hasPlaces ? { hasPlaces: true } : {}) };
+        out.touched.add(i); out.overwritten.push(entry.name);
+      } else {
+        out.existing.push(entry.name);
+        if (items.length && !had.hasPlaces) { pages[i][slug] = { ...had, hasPlaces: true }; out.touched.add(i); }
+      }
+      continue;
+    }
+    let last = pages.length - 1;
+    if (Object.keys(pages[last]).length >= GAMES_PER_DOC) { pages.push({}); last += 1; }
+    pages[last][slug] = items.length ? { ...entry, hasPlaces: true } : entry;
+    where.set(slug, last); out.touched.add(last); out.added.push(entry.name);
+  }
+  out.total = pages.reduce((n, m) => n + Object.keys(m).length, 0);
+  return out;
+}
+const pageId = (genre, n) => (n === 1 ? genre : `${genre}-${n}`);
+
+async function pushGenre(genre, games, { overwrite, checkOnly }) {
+  const first = await getDoc(doc(db, "games", genre.id));
+  const pages = first.exists() ? Math.max(1, Math.min(50, Number(first.data().pages) || 1)) : 1;
+  const maps = [first.exists() ? first.data().games || {} : {}];
+  for (let n = 2; n <= pages; n++) {
+    const s = await getDoc(doc(db, "games", pageId(genre.id, n)));
+    maps.push(s.exists() ? s.data().games || {} : {});
+  }
+  const plan = planImport(maps, games, overwrite);
+  const result = { added: plan.added.length, existing: plan.existing.length, overwritten: plan.overwritten.length, places: Object.keys(plan.places).length, total: plan.total };
+  if (checkOnly) return result;
+
+  const ops = [];
+  for (const i of plan.touched) {
+    const data = { genre: genre.id, label: genre.label, games: plan.maps[i], updatedAt: serverTimestamp() };
+    if (i === 0) Object.assign(data, { pages: plan.maps.length, count: plan.total });
+    ops.push([doc(db, "games", pageId(genre.id, i + 1)), data, false]);
+  }
+  if (!plan.touched.has(0) && plan.maps.length !== pages) ops.push([doc(db, "games", genre.id), { genre: genre.id, label: genre.label, pages: plan.maps.length, count: plan.total, updatedAt: serverTimestamp() }, true]);
+  for (const [slug, items] of Object.entries(plan.places)) ops.push([doc(db, "gamePlaces", slug), { items, updatedAt: serverTimestamp() }, false]);
+  for (let i = 0; i < ops.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const [ref, data, merge] of ops.slice(i, i + 400)) merge ? batch.set(ref, data, { merge: true }) : batch.set(ref, data);
+    await batch.commit();
+  }
+  return result;
+}
+
+// ---------------------------------------------------------------- the page
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+let parsed = null;
+
+function show(result, fileName) {
+  parsed = result;
+  const { genres, problems } = result;
+  let games = 0, withCities = 0, cities = 0;
+  for (const { games: list } of genres.values()) for (const g of list) { games++; const c = citiesOf(g).length; if (c) { withCities++; cities += c; } }
+
+  const chips = $("chips"); chips.replaceChildren();
+  for (const [n, label] of [[genres.size, "genres"], [games, "games"], [withCities, "games with cities"], [cities, "cities"]]) {
+    const c = el("div", "chip", label); const b = el("b", "", String(n)); c.prepend(b); chips.append(c);
+  }
+
+  const box = $("problems"); box.replaceChildren();
+  for (const level of ["error", "warn"]) {
+    const list = problems.filter((p) => p.level === level);
+    if (!list.length) continue;
+    const b = el("div", `box ${level === "error" ? "err" : "warn"}`);
+    b.append(el("h2", "", level === "error" ? `${list.length} file(s) could not be read` : `${list.length} thing(s) to check`));
+    const ul = el("ul");
+    for (const p of list.slice(0, 40)) ul.append(el("li", "", p.msg));
+    if (list.length > 40) ul.append(el("li", "", `...and ${list.length - 40} more`));
+    b.append(ul); box.append(b);
+  }
+
+  const tree = $("tree"); tree.replaceChildren();
+  for (const g of GENRES) {
+    const entry = genres.get(g.id);
+    if (!entry) continue;
+    const d = el("details", "genre");
+    const s = el("summary", "", g.label); s.append(el("span", "count", String(entry.games.length)));
+    d.append(s);
+    const list = el("div", "games");
+    for (const raw of [...entry.games].sort((a, b) => clean(a.name).localeCompare(clean(b.name)))) {
+      const c = citiesOf(raw), row = el("div", "game");
+      row.append(el("div", "n", clean(raw.name, 80)));
+      row.append(el("div", c.length ? "c has" : "c", c.length ? `${c.length} ${c.length === 1 ? "city" : "cities"}: ${c.slice(0, 4).map((x) => x.name).join(", ")}${c.length > 4 ? "..." : ""}` : "no cities: location = game name"));
+      list.append(row);
+    }
+    d.append(list); tree.append(d);
+  }
+
+  $("push").disabled = games === 0;
+  $("log").replaceChildren(); $("done").hidden = true; $("bar").hidden = true; $("barFill").style.width = "0";
+  $("out").hidden = false;
+  $("dropTitle").textContent = fileName;
+  $("dropSub").textContent = "Drop another zip to replace it";
+  if (!games) {
+    const b = el("div", "box err");
+    const ul = el("ul");
+    ul.append(el("li", "", "Nothing in this zip matched the layouts in GAMES-ZIP-SPEC.md."));
+    b.append(el("h2", "", "No games found"), ul);
+    box.append(b);
+  }
+}
+
+async function load(file) {
+  if (!file) return;
+  $("dropTitle").textContent = "Reading " + file.name + "...";
+  try { show(await parseZip(await file.arrayBuffer()), file.name); }
+  catch (err) {
+    $("out").hidden = true;
+    $("dropTitle").textContent = "Could not read that file";
+    $("dropSub").textContent = err.message || "Try another zip.";
+  }
+}
+
+const drop = $("drop"), input = $("file");
+drop.addEventListener("click", () => input.click());
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+input.addEventListener("change", () => { load(input.files[0]); input.value = ""; });
+for (const t of ["dragenter", "dragover"]) drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); });
+for (const t of ["dragleave", "drop"]) drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); });
+drop.addEventListener("drop", (e) => load(e.dataTransfer.files[0]));
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => e.preventDefault());
+
+$("reset").addEventListener("click", () => {
+  parsed = null; $("out").hidden = true; $("dropTitle").textContent = "Drop your zip here"; $("dropSub").textContent = "or tap to choose it";
+});
+
+$("push").addEventListener("click", async () => {
+  if (!parsed) return;
+  const checkOnly = $("optCheck").checked, overwrite = $("optOver").checked;
+  const list = GENRES.filter((g) => parsed.genres.has(g.id));
+  const log = $("log"), say = (text, cls) => { log.append(el("div", cls || "", text)); };
+  log.replaceChildren(); $("done").hidden = true; $("bar").hidden = false; $("barFill").style.width = "0";
+  $("push").disabled = true; $("reset").disabled = true;
+  const sum = { added: 0, existing: 0, overwritten: 0, places: 0, failed: 0 };
+  for (let i = 0; i < list.length; i++) {
+    const g = list[i];
+    try {
+      const r = await pushGenre(g, parsed.genres.get(g.id).games, { overwrite, checkOnly });
+      for (const k of ["added", "existing", "overwritten", "places"]) sum[k] += r[k];
+      say(`${g.label}: ${r.added} new, ${r.existing} already there${r.overwritten ? `, ${r.overwritten} overwritten` : ""}, ${r.places} with cities (${r.total} in this genre now)`, "ok");
+    } catch (err) {
+      sum.failed++;
+      const denied = err && (err.code === "permission-denied" || /permission/i.test(String(err.message)));
+      say(`${g.label}: failed. ${denied ? "Firestore refused it (permission denied): the rules need to allow reads and writes on games and gamePlaces." : (err.message || err)}`, "bad");
+    }
+    $("barFill").style.width = Math.round(((i + 1) / list.length) * 100) + "%";
+  }
+  const done = $("done"); done.replaceChildren();
+  done.append(el("b", "", checkOnly ? "Check finished. Nothing was written." : sum.failed ? "Finished with problems" : "Done. It is all in Firebase."));
+  done.append(el("div", "", `${sum.added} new games, ${sum.existing} already existed${overwrite ? `, ${sum.overwritten} overwritten` : ""}, ${sum.places} games with cities${sum.failed ? `, ${sum.failed} genre(s) failed (run it again: games already written are skipped)` : ""}.`));
+  if (!checkOnly && !sum.failed) done.append(el("div", "", "The app picks it up within about 10 minutes."));
+  done.hidden = false;
+  $("push").disabled = false; $("reset").disabled = false;
+});
+
+window.__gamesImporter = { parseZip, planImport, slugify };
+</script>
+</body>
+</html>

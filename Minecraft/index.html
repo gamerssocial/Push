@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>GTACRAFT</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="cross"></div>
+<div id="name"></div>
+<div id="bar"></div>
+<div id="menu">
+  <h1>GTACRAFT</h1>
+  <div class="sub">A story begins in 1995</div>
+  <button class="mb main" id="play">Single Player</button>
+  <button class="mb off" disabled>Multiplayer <em>Coming soon</em></button>
+  <div class="tips desk"><kbd>WASD</kbd> move <kbd>Space</kbd> jump <kbd>Shift</kbd> sprint<br>Left click break &middot; Right click place &middot; <kbd>1-7</kbd> blocks &middot; <kbd>Esc</kbd> pause</div>
+  <div class="tips mob">Stick to move &middot; drag to look &middot; best in landscape</div>
+</div>
+<div id="touchui">
+  <div id="stick"><div id="knob"></div></div>
+  <div class="tb" id="plc">Place</div>
+  <div class="tb" id="brk">Break</div>
+  <div class="tb" id="jump">Jump</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/noise.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/world.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/mesher.js"></script>
+<script src="js/streaming.js"></script>
+<script src="js/player.js"></script>
+<script src="js/input.js"></script>
+<script src="js/hotbar.js"></script>
+<script src="js/picking.js"></script>
+<script src="js/touch.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

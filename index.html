@@ -1,0 +1,3343 @@
+<!DOCTYPE html>
+<html lang="en">
+   <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+      <title>Pusher</title>
+      <link rel="preconnect" href="https://fonts.googleapis.com">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+      <style>
+         :root {
+         /* ── dark (default) ── */
+         --bg: #0a0d12;
+         --bg-grid: rgba(255,255,255,0.025);
+         --panel: #11151b;
+         --panel-2: #171c24;
+         --panel-3: #1d2430;
+         --border: #222a35;
+         --border-soft: #1a2029;
+         --text: #edf0f4;
+         --text-dim: #8b93a1;
+         --text-faint: #4c5564;
+         --accent: #4ade80;
+         --accent-ink: #063a1c;
+         --accent-dim: #1f6b3f;
+         --accent-glow: rgba(74, 222, 128, 0.14);
+         --amber: #f0b254;
+         --amber-dim: rgba(240, 178, 84, 0.14);
+         --good: #4ade80;
+         --good-dim: rgba(74, 222, 128, 0.12);
+         --bad: #f8717a;
+         --bad-dim: rgba(248, 113, 122, 0.13);
+         --radius-lg: 16px;
+         --radius: 12px;
+         --radius-sm: 8px;
+         --mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Consolas, monospace;
+         --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+         --shadow-pop: 0 20px 50px -20px rgba(0,0,0,0.6);
+         }
+         html[data-theme="light"] {
+         --bg: #f6f7f5;
+         --bg-grid: rgba(10,15,12,0.035);
+         --panel: #ffffff;
+         --panel-2: #f0f2ef;
+         --panel-3: #e6e9e5;
+         --border: #dadfd8;
+         --border-soft: #e4e8e1;
+         --text: #141a16;
+         --text-dim: #5c6660;
+         --text-faint: #9aa39b;
+         --accent: #1a9850;
+         --accent-ink: #ffffff;
+         --accent-dim: #0f7a3e;
+         --accent-glow: rgba(26, 152, 80, 0.12);
+         --amber: #b4740f;
+         --amber-dim: rgba(180, 116, 15, 0.12);
+         --good: #1a9850;
+         --good-dim: rgba(26, 152, 80, 0.1);
+         --bad: #d33e49;
+         --bad-dim: rgba(211, 62, 73, 0.1);
+         --shadow-pop: 0 20px 50px -24px rgba(20,26,22,0.25);
+         }
+         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+         html { color-scheme: dark; }
+         html[data-theme="light"] { color-scheme: light; }
+         body {
+         margin: 0;
+         min-height: 100vh;
+         background:
+         radial-gradient(ellipse 600px 320px at 15% -8%, var(--accent-glow), transparent 60%),
+         var(--bg);
+         color: var(--text);
+         font-family: var(--sans);
+         -webkit-font-smoothing: antialiased;
+         padding: 16px 16px 112px;
+         transition: background .2s, color .2s;
+         }
+         ::selection { background: var(--accent-glow); }
+         .wrap { max-width: 640px; margin: 0 auto; }
+         a { color: inherit; }
+         button, input, select { font-family: inherit; }
+         /* ── Header ───────────────────────────────────────────── */
+         .header {
+         display: flex;
+         justify-content: space-between;
+         align-items: center;
+         margin-bottom: 18px;
+         }
+         .brand { display: flex; align-items: center; gap: 10px; }
+         .brand-mark {
+         width: 36px; height: 36px;
+         border-radius: 10px;
+         background: var(--panel-3);
+         border: 1px solid var(--border);
+         display: flex; align-items: center; justify-content: center;
+         color: var(--accent);
+         flex-shrink: 0;
+         }
+         .title { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -0.015em; }
+         .subtitle { font-size: 11.5px; color: var(--text-faint); font-family: var(--mono); margin-top: 1px; }
+         .header-actions { display: flex; gap: 8px; }
+         .icon-btn {
+         background: var(--panel);
+         border: 1px solid var(--border);
+         border-radius: 10px;
+         width: 38px; height: 38px;
+         display: flex; align-items: center; justify-content: center;
+         color: var(--text-dim);
+         cursor: pointer;
+         transition: border-color .15s, color .15s, background .15s;
+         flex-shrink: 0;
+         position: relative;
+         }
+         .icon-btn:hover { border-color: var(--text-faint); color: var(--text); background: var(--panel-2); }
+         .icon-btn:active { transform: scale(0.94); }
+         .icon-btn.active { color: var(--accent); border-color: var(--accent-dim); background: var(--accent-glow); }
+         /* ── Mode tabs (Push / Organize) ──────────────────────── */
+         .mode-tabs {
+         display: grid;
+         grid-template-columns: 1fr 1fr;
+         gap: 4px;
+         background: var(--panel);
+         border: 1px solid var(--border);
+         border-radius: var(--radius);
+         padding: 4px;
+         margin-bottom: 16px;
+         }
+         .mode-tab {
+         border: none;
+         background: transparent;
+         color: var(--text-dim);
+         font-size: 13px;
+         font-weight: 600;
+         padding: 10px 8px;
+         border-radius: 8px;
+         cursor: pointer;
+         display: flex; align-items: center; justify-content: center; gap: 7px;
+         transition: background .15s, color .15s;
+         }
+         .mode-tab.active { background: var(--panel-3); color: var(--text); }
+         .mode-tab svg { flex-shrink: 0; }
+         .mode-panel { display: none; }
+         .mode-panel.active { display: block; }
+         /* ── Settings panel ───────────────────────────────────── */
+         .settings-wrap {
+         display: grid;
+         grid-template-rows: 0fr;
+         transition: grid-template-rows .28s cubic-bezier(.16,1,.3,1);
+         margin-bottom: 0;
+         }
+         .settings-wrap.open { grid-template-rows: 1fr; margin-bottom: 16px; }
+         .settings-inner { overflow: hidden; }
+         .settings-panel {
+         background: var(--panel);
+         border: 1px solid var(--border);
+         border-radius: var(--radius-lg);
+         padding: 4px;
+         }
+         .settings-section-label {
+         font-size: 11px;
+         font-weight: 700;
+         color: var(--text-faint);
+         padding: 12px 12px 4px;
+         }
+         .setting-row {
+         display: flex;
+         align-items: center;
+         justify-content: space-between;
+         gap: 14px;
+         padding: 12px 12px;
+         }
+         .setting-row + .setting-row { border-top: 1px solid var(--border-soft); }
+         .setting-copy { min-width: 0; }
+         .setting-name { font-size: 13.5px; font-weight: 600; }
+         .setting-desc { font-size: 12px; color: var(--text-dim); margin-top: 2px; line-height: 1.4; }
+         .setting-desc code {
+         font-family: var(--mono);
+         background: var(--panel-2);
+         padding: 1px 5px;
+         border-radius: 4px;
+         font-size: 11px;
+         color: var(--accent);
+         }
+         .theme-row { display: flex; gap: 6px; }
+         .theme-choice {
+         border: 1px solid var(--border);
+         background: var(--panel-2);
+         color: var(--text-dim);
+         border-radius: 8px;
+         width: 34px; height: 34px;
+         display: flex; align-items: center; justify-content: center;
+         cursor: pointer;
+         transition: border-color .15s, color .15s, background .15s;
+         }
+         .theme-choice.active { color: var(--accent); border-color: var(--accent-dim); background: var(--accent-glow); }
+         .switch { position: relative; width: 42px; height: 25px; flex-shrink: 0; cursor: pointer; }
+         .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+         .switch-track {
+         position: absolute; inset: 0;
+         background: var(--panel-3);
+         border-radius: 999px;
+         transition: background .18s;
+         border: 1px solid var(--border);
+         }
+         .switch-thumb {
+         position: absolute; top: 2px; left: 2px;
+         width: 19px; height: 19px;
+         background: var(--text-faint);
+         border-radius: 50%;
+         transition: transform .2s cubic-bezier(.34,1.56,.64,1), background .18s;
+         }
+         .switch input:checked + .switch-track { background: var(--accent-dim); border-color: var(--accent); }
+         .switch input:checked + .switch-track .switch-thumb { transform: translateX(17px); background: var(--accent-ink); }
+         .settings-footer {
+         display: flex;
+         align-items: center;
+         justify-content: space-between;
+         padding: 10px 12px 8px;
+         font-size: 11px;
+         color: var(--text-faint);
+         font-family: var(--mono);
+         }
+         .clear-link {
+         color: var(--bad);
+         background: none;
+         border: none;
+         font-size: 11px;
+         font-family: var(--mono);
+         cursor: pointer;
+         padding: 4px 0;
+         }
+         /* ── Panels ───────────────────────────────────────────── */
+         .panel {
+         background: var(--panel);
+         border: 1px solid var(--border);
+         padding: 16px;
+         border-radius: var(--radius-lg);
+         margin-bottom: 14px;
+         }
+         .panel-title {
+         font-size: 13px;
+         font-weight: 700;
+         margin-bottom: 12px;
+         color: var(--text);
+         display: flex;
+         align-items: center;
+         gap: 7px;
+         }
+         .panel-title svg { color: var(--accent); flex-shrink: 0; }
+         .label {
+         font-size: 11.5px;
+         font-weight: 600;
+         margin-bottom: 8px;
+         display: flex;
+         align-items: center;
+         justify-content: space-between;
+         color: var(--text-dim);
+         }
+         .field-row { display: flex; gap: 8px; }
+         .field-row + .field-row { margin-top: 10px; }
+         select, .text-input {
+         width: 100%;
+         padding: 11px 13px;
+         border-radius: 10px;
+         background: var(--panel-2);
+         border: 1px solid var(--border);
+         color: var(--text);
+         font-size: 13.5px;
+         font-family: var(--sans);
+         transition: border-color .15s;
+         }
+         select {
+         appearance: none;
+         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238b93a1' viewBox='0 0 24 24'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+         background-repeat: no-repeat;
+         background-position: right 12px center;
+         padding-right: 36px;
+         }
+         select:focus, .text-input:focus { outline: none; border-color: var(--accent); }
+         .text-input::placeholder { color: var(--text-faint); }
+         .text-input.mono { font-family: var(--mono); font-size: 12.5px; }
+         .repo-row { display: flex; gap: 8px; }
+         .repo-row select { flex: 1; min-width: 0; }
+         .branch-chip-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+         .branch-chip-row select { flex: 1; min-width: 0; }
+         .branch-icon { color: var(--text-faint); flex-shrink: 0; }
+         .new-repo-toggle {
+         display: flex; align-items: center; gap: 6px;
+         background: none; border: none;
+         color: var(--accent);
+         font-size: 12px; font-weight: 600;
+         cursor: pointer;
+         padding: 10px 2px 0;
+         }
+         .new-repo-form {
+         display: grid;
+         grid-template-rows: 0fr;
+         transition: grid-template-rows .22s cubic-bezier(.16,1,.3,1);
+         }
+         .new-repo-form.open { grid-template-rows: 1fr; margin-top: 10px; }
+         .new-repo-form-inner { overflow: hidden; }
+         .new-repo-fields {
+         background: var(--panel-2);
+         border: 1px solid var(--border-soft);
+         border-radius: var(--radius-sm);
+         padding: 10px;
+         display: flex;
+         flex-direction: column;
+         gap: 8px;
+         }
+         .new-repo-visibility {
+         display: flex;
+         gap: 8px;
+         }
+         .visibility-choice {
+         flex: 1;
+         border: 1px solid var(--border);
+         background: var(--panel);
+         color: var(--text-dim);
+         border-radius: 8px;
+         padding: 8px;
+         font-size: 12px;
+         font-weight: 600;
+         cursor: pointer;
+         display: flex; align-items: center; justify-content: center; gap: 6px;
+         transition: border-color .15s, color .15s, background .15s;
+         }
+         .visibility-choice.active { color: var(--accent); border-color: var(--accent-dim); background: var(--accent-glow); }
+         .btn-create-repo {
+         background: var(--accent);
+         color: var(--accent-ink);
+         border: none;
+         border-radius: 8px;
+         padding: 10px;
+         font-size: 12.5px;
+         font-weight: 700;
+         cursor: pointer;
+         display: flex; align-items: center; justify-content: center; gap: 6px;
+         transition: filter .15s;
+         }
+         .btn-create-repo:hover { filter: brightness(1.08); }
+         .btn-create-repo:disabled { opacity: 0.45; cursor: not-allowed; }
+         .commit-msg-wrap { margin-top: 12px; }
+         /* ── Dropzone ─────────────────────────────────────────── */
+         .dropzone {
+         position: relative;
+         border: 1.5px dashed var(--border);
+         background: var(--panel);
+         border-radius: var(--radius-lg);
+         padding: 28px 20px;
+         display: flex;
+         flex-direction: column;
+         align-items: center;
+         justify-content: center;
+         margin-bottom: 14px;
+         text-align: center;
+         cursor: pointer;
+         transition: border-color .18s, background .18s;
+         }
+         .dropzone.drag-over {
+         border-color: var(--accent);
+         background: var(--accent-glow);
+         }
+         .dropzone input[type="file"] {
+         position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+         }
+         .dropzone-icon {
+         width: 42px; height: 42px;
+         border-radius: 11px;
+         background: var(--panel-2);
+         border: 1px solid var(--border);
+         display: flex; align-items: center; justify-content: center;
+         margin-bottom: 4px;
+         color: var(--text-dim);
+         transition: color .18s, border-color .18s;
+         }
+         .dropzone.drag-over .dropzone-icon { color: var(--accent); border-color: var(--accent-dim); }
+         .dropzone-text { font-size: 14px; font-weight: 600; margin-top: 10px; }
+         .dropzone-sub { font-size: 12px; color: var(--text-faint); margin-top: 4px; font-family: var(--mono); }
+         /* ── Queue ────────────────────────────────────────────── */
+         .queue { display: flex; flex-direction: column; gap: 8px; }
+         .file-card {
+         background: var(--panel);
+         border: 1px solid var(--border);
+         border-radius: 12px;
+         padding: 11px 12px;
+         display: flex;
+         flex-direction: column;
+         gap: 8px;
+         animation: cardIn .25s cubic-bezier(.16,1,.3,1) backwards;
+         }
+         @keyframes cardIn {
+         from { opacity: 0; transform: translateY(6px); }
+         to { opacity: 1; transform: translateY(0); }
+         }
+         .file-card.is-error { border-color: var(--bad); }
+         .file-card.is-done { border-color: var(--accent-dim); }
+         .file-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+         .file-meta { min-width: 0; display: flex; align-items: center; gap: 8px; }
+         .file-type-chip {
+         flex-shrink: 0;
+         width: 22px; height: 22px;
+         border-radius: 6px;
+         display: flex; align-items: center; justify-content: center;
+         font-size: 9px;
+         font-weight: 800;
+         font-family: var(--mono);
+         letter-spacing: -0.02em;
+         }
+         .chip-js { background: rgba(250, 204, 21, 0.13); color: #facc15; }
+         .chip-html { background: rgba(251, 146, 60, 0.13); color: #fb923c; }
+         .chip-css { background: rgba(96, 165, 250, 0.13); color: #60a5fa; }
+         .chip-json { background: rgba(163, 163, 163, 0.13); color: #a3a3a3; }
+         .chip-other { background: rgba(167, 139, 250, 0.13); color: #a78bfa; }
+         .file-name { font-size: 12.5px; color: var(--text); font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+         .file-size { font-size: 10.5px; color: var(--text-faint); font-family: var(--mono); flex-shrink: 0; margin-top: 1px; }
+         .file-status {
+         font-size: 10px;
+         font-weight: 700;
+         padding: 3px 7px;
+         border-radius: 5px;
+         flex-shrink: 0;
+         font-family: var(--mono);
+         display: flex;
+         align-items: center;
+         gap: 4px;
+         }
+         .status-pending { background: var(--panel-2); color: var(--text-dim); }
+         .status-done { background: var(--good-dim); color: var(--good); }
+         .status-error { background: var(--bad-dim); color: var(--bad); }
+         .status-pushing { background: var(--accent-glow); color: var(--accent); }
+         .spin { animation: spin .7s linear infinite; }
+         @keyframes spin { to { transform: rotate(360deg); } }
+         .remove-btn {
+         background: none; border: none; color: var(--text-faint);
+         padding: 2px; cursor: pointer; flex-shrink: 0;
+         display: flex; align-items: center;
+         transition: color .15s;
+         }
+         .remove-btn:hover { color: var(--bad); }
+         .path-input-wrap { position: relative; }
+         .path-input-wrap input {
+         width: 100%;
+         padding: 9px 12px 9px 32px;
+         border-radius: 8px;
+         background: var(--panel-2);
+         border: 1px solid var(--border-soft);
+         color: var(--text);
+         font-size: 12.5px;
+         font-family: var(--mono);
+         }
+         .path-input-wrap input:focus { outline: none; border-color: var(--accent); }
+         .path-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-faint); pointer-events: none; }
+         .path-rewrite-flash { animation: rewriteFlash .5s ease; }
+         @keyframes rewriteFlash {
+         0% { background: var(--accent-glow); border-color: var(--accent); }
+         100% { background: var(--panel-2); border-color: var(--border-soft); }
+         }
+         /* ── Empty state ──────────────────────────────────────── */
+         .empty-state {
+         text-align: center;
+         padding: 28px 16px;
+         color: var(--text-faint);
+         }
+         .empty-state svg { margin-bottom: 10px; opacity: 0.5; }
+         .empty-state-text { font-size: 12.5px; font-family: var(--mono); }
+         /* ── Sticky push bar ──────────────────────────────────── */
+         .push-bar {
+         position: fixed;
+         left: 0; right: 0; bottom: 0;
+         padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+         background: linear-gradient(to top, var(--bg) 65%, transparent);
+         pointer-events: none;
+         }
+         .push-bar-inner { pointer-events: auto; max-width: 640px; margin: 0 auto; }
+         .btn-primary {
+         width: 100%;
+         background: var(--accent);
+         color: var(--accent-ink);
+         font-weight: 700;
+         padding: 15px;
+         border: none;
+         border-radius: 13px;
+         font-size: 14.5px;
+         cursor: pointer;
+         display: flex;
+         justify-content: center;
+         align-items: center;
+         gap: 8px;
+         box-shadow: 0 10px 26px -10px rgba(74, 222, 128, 0.35);
+         transition: transform .12s, box-shadow .12s, opacity .12s, filter .12s;
+         }
+         .btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+         .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+         .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+
+         /* ── Live push card ───────────────────────────────────── */
+         .push-card { display:none; width:100%; background:var(--surface, rgba(255,255,255,.05)); border:1px solid var(--border, rgba(255,255,255,.14)); border-top:3px solid var(--accent); border-radius:16px; padding:14px; box-shadow:0 10px 26px -12px rgba(74,222,128,.35); }
+         .pc-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; }
+         .pc-title { font-weight:700; font-size:15px; }
+         .pc-sub { font-size:12px; opacity:.7; margin-top:3px; font-family:var(--mono, ui-monospace, monospace); }
+         .pc-pct { font-weight:800; font-size:22px; color:var(--accent); font-variant-numeric:tabular-nums; }
+         .pc-bar { height:8px; border-radius:99px; background:rgba(128,128,128,.25); overflow:hidden; }
+         .pc-bar-main { height:12px; margin-bottom:12px; }
+         .pc-fill { height:100%; width:0; background:var(--accent); border-radius:99px; transition:width .25s ease; }
+         .pc-list { display:flex; flex-direction:column; gap:8px; max-height:38vh; overflow-y:auto; }
+         .pc-batch { padding:9px 10px; border-radius:11px; background:rgba(128,128,128,.1); border:1px solid transparent; }
+         .pc-batch.active { border-color:var(--accent); }
+         .pc-batch.error { border-color:var(--bad); }
+         .pc-batch.error .pc-fill { background:var(--bad); }
+         .pc-batch.wait { opacity:.55; }
+         .pc-brow { display:flex; align-items:baseline; gap:8px; margin-bottom:7px; flex-wrap:wrap; }
+         .pc-bname { font-weight:700; font-size:13px; }
+         .pc-bmeta { font-size:12px; opacity:.8; font-family:var(--mono, ui-monospace, monospace); }
+         .pc-bstate { margin-left:auto; font-size:12px; font-weight:600; }
+         .hint {
+         font-size: 11px;
+         color: var(--text-faint);
+         margin: 9px 2px 0;
+         text-align: center;
+         font-family: var(--mono);
+         }
+         /* ── Toast ────────────────────────────────────────────── */
+         .toast-stack {
+         position: fixed;
+         top: 14px; left: 16px; right: 16px;
+         z-index: 100;
+         display: flex;
+         flex-direction: column;
+         gap: 8px;
+         pointer-events: none;
+         }
+         .toast {
+         background: var(--panel-3);
+         border: 1px solid var(--border);
+         border-radius: 11px;
+         padding: 12px 14px;
+         font-size: 12.5px;
+         display: flex;
+         align-items: center;
+         gap: 9px;
+         box-shadow: var(--shadow-pop);
+         animation: toastIn .3s cubic-bezier(.16,1,.3,1);
+         max-width: 640px;
+         margin: 0 auto;
+         }
+         .toast.good { border-color: var(--accent-dim); }
+         .toast.bad { border-color: var(--bad); }
+         @keyframes toastIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+         .toast-icon { flex-shrink: 0; }
+         .toast.good .toast-icon { color: var(--good); }
+         .toast.bad .toast-icon { color: var(--bad); }
+         /* ── Zip progress ─────────────────────────────────────── */
+         .zip-progress {
+         display: flex; align-items: center; gap: 10px;
+         padding: 13px 15px;
+         background: var(--panel);
+         border: 1px solid var(--border);
+         border-radius: var(--radius-lg);
+         margin-bottom: 14px;
+         font-size: 12.5px;
+         font-family: var(--mono);
+         color: var(--text-dim);
+         }
+         .zip-progress svg { flex-shrink: 0; color: var(--accent); }
+         /* ── Resume / skip controls ───────────────────────────── */
+         .setting-row .num-input { width: 92px; padding: 8px 10px; text-align: right; flex-shrink: 0; font-family: var(--mono); }
+         .setting-row.is-sub { padding-left: 26px; }
+         .setting-row.is-off { opacity: .4; pointer-events: none; }
+         .inline-link {
+         background: none; border: none; padding: 0; margin: 0;
+         color: var(--accent); font: inherit; cursor: pointer;
+         text-decoration: underline; text-underline-offset: 2px;
+         }
+         .inline-link.bad { color: var(--bad); }
+         .file-card.is-skipped { opacity: .55; border-style: dashed; }
+         .status-skipped { background: var(--amber-dim); color: var(--amber); }
+         .queue-more {
+         width: 100%;
+         background: var(--panel);
+         border: 1px dashed var(--border);
+         color: var(--text-dim);
+         border-radius: 12px;
+         padding: 11px 12px;
+         font-size: 12px;
+         font-family: var(--mono);
+         cursor: pointer;
+         text-align: center;
+         flex-shrink: 0;
+         }
+         .queue-more:hover { border-color: var(--text-faint); color: var(--text); }
+         .resume-note {
+         display: none;
+         align-items: center;
+         justify-content: space-between;
+         gap: 10px;
+         padding: 11px 14px;
+         margin-bottom: 14px;
+         background: var(--amber-dim);
+         border: 1px solid var(--amber);
+         border-radius: var(--radius);
+         font-size: 12px;
+         line-height: 1.45;
+         color: var(--text);
+         }
+         .resume-note.show { display: flex; }
+         .resume-note button {
+         flex-shrink: 0;
+         background: none;
+         border: 1px solid var(--amber);
+         color: var(--amber);
+         border-radius: 8px;
+         padding: 5px 10px;
+         font-size: 11.5px;
+         font-weight: 600;
+         cursor: pointer;
+         }
+         @media (prefers-reduced-motion: reduce) {
+         * { animation: none !important; transition: none !important; }
+         }
+         /* ── Organizer (repo file browser) ────────────────────── */
+         .organizer-toggle-row { display: flex; gap: 8px; margin-top: 10px; }
+         .btn-secondary {
+         flex: 1;
+         background: var(--panel-2);
+         border: 1px solid var(--border);
+         color: var(--text);
+         font-size: 12.5px;
+         font-weight: 600;
+         border-radius: 10px;
+         padding: 10px 12px;
+         display: flex; align-items: center; justify-content: center; gap: 7px;
+         cursor: pointer;
+         transition: border-color .15s, background .15s;
+         }
+         .btn-secondary:hover { border-color: var(--text-faint); background: var(--panel-3); }
+         .btn-secondary:active { transform: scale(0.98); }
+         .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+         .organizer-status {
+         font-size: 12px;
+         color: var(--text-dim);
+         font-family: var(--mono);
+         display: flex; align-items: center; gap: 8px;
+         padding: 4px 2px 10px;
+         }
+         .organizer-status svg.spin { flex-shrink: 0; color: var(--accent); }
+         .organizer-list {
+         max-height: min(60vh, 460px);
+         overflow-y: auto;
+         overflow-x: hidden;
+         -webkit-overflow-scrolling: touch;
+         overscroll-behavior: contain;
+         touch-action: pan-y;
+         display: flex;
+         flex-direction: column;
+         gap: 2px;
+         margin-bottom: 12px;
+         padding-right: 2px;
+         }
+         /* Folder blocks have overflow:hidden, which lets flex shrink them
+            to fit the max-height instead of overflowing it — that squashed
+            the list so it never needed (or got) a scrollbar. Never shrink. */
+         .organizer-list > * { flex-shrink: 0; }
+         .organizer-row {
+         display: flex;
+         align-items: center;
+         gap: 10px;
+         padding: 8px 8px;
+         border-radius: 8px;
+         cursor: pointer;
+         }
+         .organizer-row:hover { background: var(--panel-2); }
+         .organizer-row input[type="checkbox"] {
+         width: 17px; height: 17px;
+         flex-shrink: 0;
+         accent-color: var(--accent);
+         cursor: pointer;
+         }
+         .organizer-row-path {
+         font-size: 12.5px;
+         font-family: var(--mono);
+         color: var(--text);
+         overflow: hidden;
+         text-overflow: ellipsis;
+         white-space: nowrap;
+         min-width: 0;
+         flex: 1;
+         }
+         .organizer-row-path .dir-part { color: var(--text-faint); }
+         .organizer-controls-row {
+         display: flex;
+         align-items: center;
+         justify-content: space-between;
+         gap: 8px;
+         padding: 2px 2px 10px;
+         border-bottom: 1px solid var(--border-soft);
+         margin-bottom: 10px;
+         }
+         .organizer-select-link {
+         background: none; border: none;
+         color: var(--accent);
+         font-size: 11.5px;
+         font-family: var(--mono);
+         cursor: pointer;
+         padding: 2px 0;
+         }
+         .organizer-empty {
+         font-size: 12.5px;
+         color: var(--text-faint);
+         text-align: center;
+         padding: 24px 10px;
+         }
+         .organizer-move-row { display: flex; gap: 8px; }
+         .organizer-move-row input[type="text"] {
+         flex: 1;
+         background: var(--panel-2);
+         border: 1px solid var(--border);
+         color: var(--text);
+         border-radius: 9px;
+         padding: 10px 12px;
+         font-size: 13px;
+         font-family: var(--mono);
+         outline: none;
+         min-width: 0;
+         }
+         .organizer-move-row input[type="text"]:focus { border-color: var(--accent-dim); }
+         .organizer-move-btn {
+         background: var(--accent);
+         color: var(--accent-ink);
+         border: none;
+         border-radius: 9px;
+         padding: 10px 16px;
+         font-size: 12.5px;
+         font-weight: 700;
+         cursor: pointer;
+         display: flex; align-items: center; gap: 6px;
+         white-space: nowrap;
+         transition: filter .15s;
+         flex-shrink: 0;
+         }
+         .organizer-move-btn:hover { filter: brightness(1.08); }
+         .organizer-move-btn:disabled { opacity: .4; cursor: not-allowed; }
+         .organizer-count-pill {
+         font-size: 11px;
+         color: var(--text-faint);
+         font-family: var(--mono);
+         padding: 3px 8px;
+         background: var(--panel-2);
+         border: 1px solid var(--border);
+         border-radius: 999px;
+         }
+         .organizer-row-del {
+         background: none;
+         border: none;
+         color: var(--text-faint);
+         flex-shrink: 0;
+         width: 26px; height: 26px;
+         display: flex; align-items: center; justify-content: center;
+         border-radius: 7px;
+         cursor: pointer;
+         transition: color .15s, background .15s;
+         }
+         .organizer-row-del:hover { color: var(--bad); background: var(--bad-dim); }
+         .organizer-folder {
+         border: 1px solid var(--border-soft);
+         border-radius: 9px;
+         margin: 4px 0;
+         overflow: hidden;
+         }
+         .organizer-folder-head {
+         display: flex;
+         align-items: center;
+         gap: 8px;
+         padding: 7px 8px;
+         background: var(--panel-2);
+         }
+         .organizer-folder-toggle {
+         background: none;
+         border: none;
+         color: var(--text-faint);
+         width: 20px; height: 20px;
+         display: flex; align-items: center; justify-content: center;
+         flex-shrink: 0;
+         cursor: pointer;
+         border-radius: 5px;
+         }
+         .organizer-folder-toggle:hover { background: var(--border-soft); }
+         .organizer-folder-checkbox { flex-shrink: 0; cursor: pointer; width: 14px; height: 14px; margin: 0; }
+         .organizer-folder-name {
+         font-size: 12.5px;
+         font-family: var(--mono);
+         font-weight: 700;
+         color: var(--text);
+         overflow: hidden;
+         text-overflow: ellipsis;
+         white-space: nowrap;
+         min-width: 0;
+         }
+         .organizer-folder-count {
+         font-size: 10.5px;
+         font-family: var(--mono);
+         color: var(--text-faint);
+         background: var(--bg);
+         border: 1px solid var(--border-soft);
+         border-radius: 999px;
+         padding: 2px 7px;
+         flex-shrink: 0;
+         margin-left: auto;
+         }
+         .organizer-folder-del {
+         background: var(--bad-dim);
+         color: var(--bad);
+         border: 1px solid var(--bad);
+         border-radius: 7px;
+         padding: 5px 9px;
+         font-size: 11px;
+         font-weight: 700;
+         font-family: inherit;
+         cursor: pointer;
+         display: flex; align-items: center; gap: 5px;
+         white-space: nowrap;
+         flex-shrink: 0;
+         transition: background .15s;
+         }
+         .organizer-folder-del:hover { background: rgba(248,113,122,0.22); }
+         .organizer-folder-lift { background: transparent; color: var(--accent); border-color: var(--accent); margin-left: 6px; }
+         .organizer-folder-lift:hover { background: rgba(255,255,255,0.06); }
+         .organizer-folder-rows { flex-direction: column; gap: 2px; padding: 4px 4px 6px 20px; }
+         .organizer-folder-rows .organizer-row { padding: 6px 8px; }
+         .organizer-danger-row { display: flex; gap: 8px; margin-top: 8px; }
+         .organizer-delete-btn {
+         background: var(--bad-dim);
+         color: var(--bad);
+         border: 1px solid var(--bad);
+         border-radius: 9px;
+         padding: 10px 14px;
+         font-size: 12.5px;
+         font-weight: 700;
+         cursor: pointer;
+         display: flex; align-items: center; justify-content: center; gap: 6px;
+         white-space: nowrap;
+         transition: background .15s;
+         flex: 1;
+         }
+         .organizer-delete-btn:hover { background: rgba(248,113,122,0.2); }
+         .organizer-delete-btn:disabled { opacity: .4; cursor: not-allowed; }
+         .organizer-delete-all-btn { background: var(--bad); color: #fff; border: none; }
+         .organizer-delete-all-btn:hover { background: #e0535d; }
+         .organizer-toggle-row { display: flex; gap: 8px; margin-top: 10px; }
+         .organizer-wrap {
+         display: grid;
+         grid-template-rows: 0fr;
+         transition: grid-template-rows .28s cubic-bezier(.16,1,.3,1);
+         }
+         .organizer-wrap.open { grid-template-rows: 1fr; margin-top: 12px; }
+         .organizer-inner { overflow: hidden; }
+         .organizer-panel {
+         background: var(--panel-2);
+         border: 1px solid var(--border);
+         border-radius: var(--radius-sm);
+         padding: 12px;
+         }
+
+         /* ── Multi-select repo delete ── */
+         .del-repos-toggle { display:flex; align-items:center; gap:6px; background:none; border:none; color:var(--bad); font-size:12px; font-weight:600; cursor:pointer; padding:8px 2px 0; }
+         .dr-overlay { position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.6); display:none; align-items:flex-end; justify-content:center; }
+         .dr-overlay.open { display:flex; }
+         .dr-modal { background:var(--bg); color:var(--text); width:100%; max-width:560px; max-height:88vh; border-radius:14px 14px 0 0; border:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+         @media (min-width:640px) { .dr-overlay { align-items:center; } .dr-modal { border-radius:14px; } }
+         .dr-head { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--border); font-weight:700; font-size:15px; }
+         .dr-head button { background:none; border:none; color:var(--text); font-size:22px; line-height:1; cursor:pointer; }
+         .dr-tools { display:flex; gap:8px; padding:10px 16px; align-items:center; flex-wrap:wrap; }
+         .dr-tools input[type=text] { flex:1; min-width:140px; }
+         .dr-chip { background:none; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:7px 10px; font-size:12px; font-weight:600; cursor:pointer; }
+         .dr-list { overflow-y:auto; flex:1; padding:0 8px; min-height:120px; }
+         .dr-row { display:flex; align-items:center; gap:12px; padding:12px 8px; border-bottom:1px solid var(--border); cursor:pointer; }
+         .dr-row input { width:20px; height:20px; accent-color:var(--bad); flex-shrink:0; }
+         .dr-row.disabled { opacity:.45; cursor:not-allowed; }
+         .dr-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+         .dr-tag { font-size:10px; font-weight:700; padding:2px 6px; border-radius:6px; border:1px solid var(--border); color:var(--text-faint, #888); }
+         .dr-status { font-size:11px; font-weight:700; }
+         .dr-status.ok { color:var(--accent); } .dr-status.err { color:var(--bad); }
+         .dr-foot { padding:12px 16px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:8px; }
+         .dr-warn { font-size:12px; color:var(--bad); }
+         .dr-go { background:var(--bad); color:#fff; border:none; border-radius:10px; padding:13px; font-size:14px; font-weight:700; cursor:pointer; }
+         .dr-go:disabled { opacity:.4; cursor:not-allowed; }
+      </style>
+   </head>
+   <body>
+      <div class="toast-stack" id="toastStack"></div>
+
+      <div class="dr-overlay" id="drOverlay">
+         <div class="dr-modal">
+            <div class="dr-head"><span>Delete repositories</span><button type="button" id="drClose">&times;</button></div>
+            <div class="dr-tools">
+               <input type="text" class="text-input" id="drSearch" placeholder="Search repos...">
+               <button type="button" class="dr-chip" id="drAll">Select all</button>
+               <button type="button" class="dr-chip" id="drNone">Clear</button>
+            </div>
+            <div class="dr-list" id="drList"></div>
+            <div class="dr-foot">
+               <div class="dr-warn">This permanently deletes the repos from GitHub. It cannot be undone.</div>
+               <input type="text" class="text-input mono" id="drConfirm" placeholder="Type DELETE to confirm" autocomplete="off" autocapitalize="characters">
+               <button type="button" class="dr-go" id="drGo" disabled>Delete selected</button>
+            </div>
+         </div>
+      </div>
+
+      <div class="wrap">
+         <div class="header">
+            <div class="brand">
+               <div class="brand-mark">
+                  <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24">
+                     <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"></path>
+                  </svg>
+               </div>
+               <div>
+                  <h1 class="title">Pusher</h1>
+                  <div class="subtitle" id="fileCountLabel">no files queued</div>
+               </div>
+            </div>
+            <div class="header-actions">
+               <button class="icon-btn" id="settingsBtn" title="Settings">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  </svg>
+               </button>
+            </div>
+         </div>
+
+         <!-- ── Settings panel ── -->
+         <div class="settings-wrap" id="settingsWrap">
+            <div class="settings-inner">
+               <div class="settings-panel">
+                  <div class="settings-section-label">Appearance</div>
+                  <div class="setting-row">
+                     <div class="setting-copy">
+                        <div class="setting-name">Theme</div>
+                        <div class="setting-desc">Switch between dark and light. Saved on this device.</div>
+                     </div>
+                     <div class="theme-row">
+                        <button type="button" class="theme-choice" id="themeDarkBtn" title="Dark">
+                           <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                        </button>
+                        <button type="button" class="theme-choice" id="themeLightBtn" title="Light">
+                           <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" stroke-width="2"></circle><path stroke-linecap="round" stroke-width="2" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path></svg>
+                        </button>
+                     </div>
+                  </div>
+                  <div class="settings-section-label">Upload behavior</div>
+                  <div class="setting-row">
+                     <div class="setting-copy">
+                        <div class="setting-name">Auto-route .js to api/</div>
+                        <div class="setting-desc">New <code>.js</code> files are placed in <code>api/</code> automatically. Flipping this rewrites paths already in the queue too.</div>
+                     </div>
+                     <label class="switch">
+                     <input type="checkbox" id="autoApiToggle">
+                     <span class="switch-track"><span class="switch-thumb"></span></span>
+                     </label>
+                  </div>
+                  <div class="setting-row">
+                     <div class="setting-copy">
+                        <div class="setting-name">Flatten zip folders</div>
+                        <div class="setting-desc">Drop the internal folder structure from zips and use each file's name only (still respects the api/ rule above).</div>
+                     </div>
+                     <label class="switch">
+                     <input type="checkbox" id="flattenToggle">
+                     <span class="switch-track"><span class="switch-thumb"></span></span>
+                     </label>
+                  </div>
+                  <div class="setting-row">
+                     <div class="setting-copy">
+                        <div class="setting-name">Skip dotfiles</div>
+                        <div class="setting-desc">Ignore hidden files from zips, like <code>.DS_Store</code> and <code>.gitignore</code>.</div>
+                     </div>
+                     <label class="switch">
+                     <input type="checkbox" id="skipDotfilesToggle">
+                     <span class="switch-track"><span class="switch-thumb"></span></span>
+                     </label>
+                  </div>
+                  <div class="setting-row">
+                     <div class="setting-copy">
+                        <div class="setting-name">Push one file per commit</div>
+                        <div class="setting-desc">Off (default): the whole queue is pushed as ONE commit. On: every file gets its own commit, same as before — slower, but gives you a commit per file in history.</div>
+                     </div>
+                     <label class="switch">
+                     <input type="checkbox" id="perFileCommitToggle">
+                     <span class="switch-track"><span class="switch-thumb"></span></span>
+                     </label>
+                  </div>
+                  <div class="settings-section-label">Skip &amp; resume</div>
+                  <div class="setting-row">
+                     <div class="setting-copy">
+                        <div class="setting-name">Skip files already on GitHub</div>
+                        <div class="setting-desc">When you push, the selected repo and branch are checked first and any queued file whose path is already there is left out.</div>
+                     </div>
+                     <label class="switch">
+                     <input type="checkbox" id="skipExistingToggle">
+                     <span class="switch-track"><span class="switch-thumb"></span></span>
+                     </label>
+                  </div>
+                  <div class="setting-row is-sub" id="skipIdenticalRow">
+                     <div class="setting-copy">
+                        <div class="setting-name">Only if the content is identical</div>
+                        <div class="setting-desc">A file that exists but has changed is still pushed, so edits are never skipped by mistake.</div>
+                     </div>
+                     <label class="switch">
+                     <input type="checkbox" id="skipIdenticalToggle">
+                     <span class="switch-track"><span class="switch-thumb"></span></span>
+                     </label>
+                  </div>
+                  <div class="setting-row">
+                     <div class="setting-copy">
+                        <div class="setting-name">Skip the first N files</div>
+                        <div class="setting-desc">Counted in the order files were unpacked from the zip. 0 skips nothing. Skipped files stay in the queue, marked <code>skipped</code>.</div>
+                     </div>
+                     <input type="number" class="text-input num-input" id="skipFirstInput" min="0" step="1" inputmode="numeric" placeholder="0">
+                  </div>
+                  <div class="setting-row">
+                     <div class="setting-copy">
+                        <div class="setting-name">Remember what was pushed</div>
+                        <div class="setting-desc">Saves each pushed file on this device, per repo and branch. After a refresh, add the same zip again and those files are skipped automatically. <span id="progressInfo"></span></div>
+                     </div>
+                     <label class="switch">
+                     <input type="checkbox" id="trackProgressToggle">
+                     <span class="switch-track"><span class="switch-thumb"></span></span>
+                     </label>
+                  </div>
+                  <div class="settings-footer">
+                     <span>saved locally</span>
+                     <button class="clear-link" id="clearQueueBtn">clear queue</button>
+                  </div>
+               </div>
+            </div>
+         </div>
+
+         <!-- ── Mode tabs ── -->
+         <div class="mode-tabs">
+            <button type="button" class="mode-tab active" id="tabPush">
+               <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+               Push files
+            </button>
+            <button type="button" class="mode-tab" id="tabOrganize">
+               <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+               Organize repo
+            </button>
+         </div>
+
+         <!-- ── Repo / branch / commit message (shared across modes) ── -->
+         <div class="panel">
+            <div class="panel-title">
+               <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7h-9m3-3l-3 3 3 3m-3 4h9m-3-3l3 3-3 3M4 7a2 2 0 100-4 2 2 0 000 4zm0 10a2 2 0 100 4 2 2 0 000-4zm0-10v10"></path></svg>
+               Repository
+            </div>
+            <div class="repo-row">
+               <select id="repoSelect">
+                  <option value="">Fetch repos first...</option>
+               </select>
+               <button class="icon-btn" id="pinRepoBtn" type="button" title="Pin this repo as the default" aria-pressed="false">
+                  <svg id="pinRepoIcon" width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"></path><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6z"></path></svg>
+               </button>
+               <button class="icon-btn" id="fetchReposBtn" title="Refresh repo list">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                  </svg>
+               </button>
+            </div>
+            <div class="branch-chip-row">
+               <svg class="branch-icon" width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 3v12m0 0a3 3 0 103 3m-3-3a3 3 0 11-3 3m12-15a3 3 0 11-3-3m3 3a3 3 0 11-3 3m0 0v3a3 3 0 01-3 3H9"></path></svg>
+               <select id="branchSelect">
+                  <option value="">default branch</option>
+               </select>
+            </div>
+            <button type="button" class="new-repo-toggle" id="newRepoToggleBtn">
+               <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+               Create a new repository
+            </button>
+            <div class="new-repo-form" id="newRepoForm">
+               <div class="new-repo-form-inner">
+                  <div class="new-repo-fields">
+                     <input type="text" class="text-input mono" id="newRepoName" placeholder="repo-name">
+                     <input type="text" class="text-input" id="newRepoDesc" placeholder="Description (optional)">
+                     <div class="new-repo-visibility">
+                        <button type="button" class="visibility-choice active" id="visPrivateBtn">
+                           <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                           Private
+                        </button>
+                        <button type="button" class="visibility-choice" id="visPublicBtn">
+                           <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 000 18M12.5 3a17 17 0 010 18"></path></svg>
+                           Public
+                        </button>
+                     </div>
+                     <button type="button" class="btn-create-repo" id="createRepoBtn">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <span id="createRepoBtnLabel">Create repository</span>
+                     </button>
+                  </div>
+               </div>
+            </div>
+            <button type="button" class="del-repos-toggle" id="delReposBtn">
+               <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+               Delete repositories (multi-select)
+            </button>
+            <div class="commit-msg-wrap">
+               <label class="label">Commit message</label>
+               <input type="text" class="text-input mono" id="commitMsgInput" placeholder="Add 3 files">
+            </div>
+         </div>
+
+         <!-- ══════════════════ PUSH MODE ══════════════════ -->
+         <div class="mode-panel active" id="pushPanel">
+            <div class="resume-note" id="resumeNote">
+               <span id="resumeNoteText"></span>
+               <button type="button" id="resumeForgetBtn">Forget</button>
+            </div>
+            <div class="dropzone" id="dropzone">
+               <input type="file" id="fileInput" multiple accept=".js,.html,.css,.json,.zip,.md,.txt,.yml,.yaml,.svg,.png,.jpg,.jpeg">
+               <div class="dropzone-icon">
+                  <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                  </svg>
+               </div>
+               <div class="dropzone-text">Drop files or a .zip</div>
+               <div class="dropzone-sub">a zip is unpacked automatically</div>
+            </div>
+            <div id="zipProgress" style="display:none;" class="zip-progress">
+               <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="spin">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+               </svg>
+               <span id="zipProgressText">Reading archive...</span>
+            </div>
+            <div id="fileQueue" class="queue"></div>
+            <div id="emptyState" class="empty-state">
+               <svg width="30" height="30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-6 4h6m2 5H7a2 2 0 01-2-2V4a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V20a2 2 0 01-2 2z"></path>
+               </svg>
+               <div class="empty-state-text">queue is empty</div>
+            </div>
+         </div>
+
+         <!-- ══════════════════ ORGANIZE MODE ══════════════════ -->
+         <div class="mode-panel" id="organizePanel">
+            <div class="panel">
+               <div class="organizer-toggle-row">
+                  <button class="btn-secondary" id="organizeBtn">
+                     <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+                     <span id="organizeBtnLabel">Load repo files</span>
+                  </button>
+                  <button class="btn-secondary" id="downloadZipBtn">
+                     <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path></svg>
+                     <span id="downloadZipBtnLabel">Download ZIP</span>
+                  </button>
+               </div>
+               <div class="organizer-wrap open" id="organizerWrap">
+                  <div class="organizer-inner">
+                     <div class="organizer-panel">
+                        <div class="organizer-status" id="organizerStatus" style="display:none;"></div>
+                        <div id="organizerBody"></div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      <div class="push-bar" id="pushBar">
+         <div class="push-bar-inner">
+            <div class="push-card" id="pushCard"></div>
+            <button class="btn-primary" id="pushBtn" disabled>
+               <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+               </svg>
+               <span id="pushBtnLabel">Push to GitHub</span>
+            </button>
+            <p class="hint" id="hintText">.js files auto-route to api/ — tap the gear to change this</p>
+         </div>
+      </div>
+      <!-- JSZip for reading uploaded .zip archives client-side -->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+      <script>
+         const API_URL = '/api/edit-file';
+
+         // Password gate: attach the saved password to every API call,
+         // and ask for it (once) whenever the server answers 401.
+         (function () {
+           const origFetch = window.fetch.bind(window);
+           let pending = null;
+           const getPw = () => { try { return localStorage.getItem('push_pw') || ''; } catch (e) { return ''; } };
+           const setPw = v => { try { v ? localStorage.setItem('push_pw', v) : localStorage.removeItem('push_pw'); } catch (e) {} };
+           window.fetch = async function (input, init = {}) {
+             const url = typeof input === 'string' ? input : input.url;
+             if (!url.startsWith(API_URL)) return origFetch(input, init);
+             const send = () => {
+               const headers = new Headers(init.headers || {});
+               headers.set('x-app-password', getPw());
+               return origFetch(input, { ...init, headers });
+             };
+             let res = await send();
+             if (res.status === 401) {
+               if (!pending) pending = Promise.resolve().then(() => prompt('Password (your GitHub token, unless you set APP_PASSWORD)'));
+               const pw = await pending; pending = null;
+               if (pw) { setPw(pw); res = await send(); }
+               if (res.status === 401) setPw('');
+             }
+             return res;
+           };
+         })();
+         let fileState = [];
+         let idCounter = 0;
+         let orderCounter = 0; // position of a file in unpacking order — what "skip the first N" counts
+
+         // ══════════════════════════════════════════════════════════
+         // SETTINGS — persisted to localStorage, applied live
+         // ══════════════════════════════════════════════════════════
+         const SETTINGS_KEY = 'pusher.settings.v1';
+         const defaultSettings = {
+           autoApi: true, flatten: false, skipDotfiles: true, theme: 'dark', perFileCommit: false,
+           skipExisting: false,   // leave out files whose path is already on GitHub
+           skipIdentical: false,  // ...but only when the content matches too
+           skipFirst: 0,          // skip the first N files of the queue
+           trackProgress: true    // remember pushed files in localStorage so a refresh can resume
+         };
+
+         function loadSettings() {
+           try {
+             const raw = localStorage.getItem(SETTINGS_KEY);
+             if (!raw) return { ...defaultSettings };
+             return { ...defaultSettings, ...JSON.parse(raw) };
+           } catch (_) {
+             return { ...defaultSettings };
+           }
+         }
+         function saveSettings() {
+           try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+         }
+
+         let settings = loadSettings();
+
+         const autoApiToggle = document.getElementById('autoApiToggle');
+         const flattenToggle = document.getElementById('flattenToggle');
+         const skipDotfilesToggle = document.getElementById('skipDotfilesToggle');
+         const perFileCommitToggle = document.getElementById('perFileCommitToggle');
+         const settingsWrap = document.getElementById('settingsWrap');
+         const settingsBtn = document.getElementById('settingsBtn');
+         const hintText = document.getElementById('hintText');
+         const themeDarkBtn = document.getElementById('themeDarkBtn');
+         const themeLightBtn = document.getElementById('themeLightBtn');
+
+         autoApiToggle.checked = settings.autoApi;
+         flattenToggle.checked = settings.flatten;
+         skipDotfilesToggle.checked = settings.skipDotfiles;
+         perFileCommitToggle.checked = settings.perFileCommit;
+         updateHint();
+         applyTheme();
+
+         settingsBtn.addEventListener('click', () => {
+           settingsWrap.classList.toggle('open');
+         });
+
+         autoApiToggle.addEventListener('change', () => {
+           settings.autoApi = autoApiToggle.checked;
+           saveSettings();
+           reconcileApiRouting();
+           updateHint();
+           showToast(settings.autoApi ? 'Auto api/ routing enabled — .js paths updated' : 'Auto api/ routing disabled — api/ stripped from .js paths', 'good');
+         });
+         flattenToggle.addEventListener('change', () => {
+           settings.flatten = flattenToggle.checked;
+           saveSettings();
+         });
+         skipDotfilesToggle.addEventListener('change', () => {
+           settings.skipDotfiles = skipDotfilesToggle.checked;
+           saveSettings();
+         });
+         perFileCommitToggle.addEventListener('change', () => {
+           settings.perFileCommit = perFileCommitToggle.checked;
+           saveSettings();
+           updatePushBtnLabel();
+           showToast(settings.perFileCommit ? 'Will push one commit per file' : 'Will push the whole queue as one commit', 'good');
+         });
+
+         // ── Skip & resume settings ──
+         const skipExistingToggle = document.getElementById('skipExistingToggle');
+         const skipIdenticalToggle = document.getElementById('skipIdenticalToggle');
+         const skipIdenticalRow = document.getElementById('skipIdenticalRow');
+         const skipFirstInput = document.getElementById('skipFirstInput');
+         const trackProgressToggle = document.getElementById('trackProgressToggle');
+
+         function cleanSkipFirst(v) {
+           const n = Math.floor(Number(v));
+           return Number.isFinite(n) && n > 0 ? Math.min(n, 10000000) : 0;
+         }
+         function syncSkipRows() {
+           skipIdenticalRow.classList.toggle('is-off', !settings.skipExisting);
+         }
+         skipExistingToggle.checked = settings.skipExisting;
+         skipIdenticalToggle.checked = settings.skipIdentical;
+         skipFirstInput.value = cleanSkipFirst(settings.skipFirst) || '';
+         trackProgressToggle.checked = settings.trackProgress;
+         syncSkipRows();
+
+         skipExistingToggle.addEventListener('change', () => {
+           settings.skipExisting = skipExistingToggle.checked;
+           saveSettings();
+           syncSkipRows();
+           refreshSkips();
+           showToast(settings.skipExisting ? 'Files already on GitHub will be skipped when you push' : 'Existing files will be pushed again', 'good');
+         });
+         skipIdenticalToggle.addEventListener('change', () => {
+           settings.skipIdentical = skipIdenticalToggle.checked;
+           saveSettings();
+           refreshSkips();
+         });
+         skipFirstInput.addEventListener('input', () => {
+           settings.skipFirst = cleanSkipFirst(skipFirstInput.value);
+           saveSettings();
+           refreshSkips();
+         });
+         trackProgressToggle.addEventListener('change', () => {
+           settings.trackProgress = trackProgressToggle.checked;
+           saveSettings();
+           refreshSkips();
+           showToast(settings.trackProgress ? 'Pushed files will be remembered across refreshes' : 'Progress is no longer being saved or applied', 'good');
+         });
+
+         document.getElementById('clearQueueBtn').addEventListener('click', () => {
+           if (fileState.length === 0) return;
+           fileState = [];
+           renderQueue();
+           updateResumeNote();
+           showToast('Queue cleared', 'good');
+         });
+
+         function updateHint() {
+           hintText.textContent = settings.autoApi
+             ? '.js files auto-route to api/ — tap the gear to change this'
+             : 'auto api/ routing is off — paths are used as-is';
+         }
+
+         // ── Theme ──
+         function applyTheme() {
+           document.documentElement.setAttribute('data-theme', settings.theme);
+           themeDarkBtn.classList.toggle('active', settings.theme === 'dark');
+           themeLightBtn.classList.toggle('active', settings.theme === 'light');
+         }
+         themeDarkBtn.addEventListener('click', () => { settings.theme = 'dark'; saveSettings(); applyTheme(); });
+         themeLightBtn.addEventListener('click', () => { settings.theme = 'light'; saveSettings(); applyTheme(); });
+
+         // Live-rewrite every queued .js path when the toggle flips, without
+         // touching files a person has already hand-edited away from the
+         // convention (tracked via userEdited on each file).
+         function reconcileApiRouting() {
+           let changed = false;
+           fileState.forEach(f => {
+             if (f.userEdited) return; // respect manual edits
+             if (!f.originalName.toLowerCase().endsWith('.js')) return;
+             const next = computePath(f.originalName, f.relPath);
+             if (next !== f.path) {
+               f.path = next;
+               f._flash = true;
+               changed = true;
+             }
+           });
+           if (changed) renderQueue();
+         }
+
+         // ══════════════════════════════════════════════════════════
+         // PATH COMPUTATION
+         // ══════════════════════════════════════════════════════════
+         function computePath(fileName, relPath) {
+           const base = settings.flatten ? fileName : (relPath || fileName);
+           if (fileName.toLowerCase().endsWith('.js')) {
+             const justName = fileName;
+             return settings.autoApi ? ('api/' + justName) : (settings.flatten ? justName : (relPath || justName));
+           }
+           return base;
+         }
+
+         // ══════════════════════════════════════════════════════════
+         // MODE TABS — Push files / Organize repo
+         // ══════════════════════════════════════════════════════════
+         const tabPush = document.getElementById('tabPush');
+         const tabOrganize = document.getElementById('tabOrganize');
+         const pushPanel = document.getElementById('pushPanel');
+         const organizePanel = document.getElementById('organizePanel');
+         const pushBar = document.getElementById('pushBar');
+
+         function setMode(mode) {
+           const isPush = mode === 'push';
+           tabPush.classList.toggle('active', isPush);
+           tabOrganize.classList.toggle('active', !isPush);
+           pushPanel.classList.toggle('active', isPush);
+           organizePanel.classList.toggle('active', !isPush);
+           pushBar.style.display = isPush ? '' : 'none';
+           if (!isPush && repoTreeLoadedFor !== document.getElementById('repoSelect').value) {
+             // Auto-load the organizer the first time this repo's tab is opened
+             const repo = document.getElementById('repoSelect').value;
+             if (repo && repo.indexOf('/') !== -1) loadRepoTree(repo);
+           }
+         }
+         tabPush.addEventListener('click', () => setMode('push'));
+         tabOrganize.addEventListener('click', () => setMode('organize'));
+
+         // ══════════════════════════════════════════════════════════
+         // REPOS, BRANCHES, NEW REPO
+         // ══════════════════════════════════════════════════════════
+         const repoSelect = document.getElementById('repoSelect');
+         const branchSelect = document.getElementById('branchSelect');
+
+         let repoCache = [];
+
+         // ── Pinned repo: always selected when the page loads ──
+         const PIN_KEY = 'pusher.pinnedRepo';
+         let pinnedRepo = '';
+         try { pinnedRepo = localStorage.getItem(PIN_KEY) || ''; } catch (_) {}
+
+         function setPinned(full) {
+           pinnedRepo = full || '';
+           try { pinnedRepo ? localStorage.setItem(PIN_KEY, pinnedRepo) : localStorage.removeItem(PIN_KEY); } catch (_) {}
+           updatePinBtn();
+         }
+         function updatePinBtn() {
+           const btn = document.getElementById('pinRepoBtn');
+           if (!btn) return;
+           const repo = repoSelect.value;
+           const pinned = !!repo && repo === pinnedRepo;
+           btn.classList.toggle('active', pinned);
+           btn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+           btn.title = pinned ? 'Unpin — stop selecting this repo on page load' : 'Pin this repo as the default on page load';
+           document.getElementById('pinRepoIcon').setAttribute('fill', pinned ? 'currentColor' : 'none');
+         }
+         // Rebuilds the dropdown from repoCache. The pinned repo is listed first
+         // (with a pin), and wins on a fresh page load; on a manual refresh the
+         // repo you already had selected stays selected.
+         function renderRepoOptions(selected) {
+           const ordered = pinnedRepo
+             ? [...repoCache].sort((a, b) => (b.full_name === pinnedRepo) - (a.full_name === pinnedRepo))
+             : repoCache;
+           repoSelect.innerHTML = ordered.length
+             ? ordered.map(r => `<option value="${escapeHtml(r.full_name)}">${r.full_name === pinnedRepo ? '📌 ' : ''}${escapeHtml(r.name)}</option>`).join('')
+             : '<option>No repos found</option>';
+           const want = [selected, pinnedRepo].find(v => v && ordered.some(r => r.full_name === v));
+           if (want) repoSelect.value = want;
+           updatePinBtn();
+         }
+         document.getElementById('pinRepoBtn').addEventListener('click', () => {
+           const repo = repoSelect.value;
+           if (!repo || repo.indexOf('/') === -1) return showToast('Select a repository first', 'bad');
+           if (pinnedRepo === repo) {
+             setPinned('');
+             showToast(`Unpinned ${repo}`, 'good');
+           } else {
+             setPinned(repo);
+             showToast(`Pinned ${repo} — it will be selected every time the page loads`, 'good');
+           }
+           renderRepoOptions(repo);
+         });
+
+         async function loadRepos() {
+           const previouslySelected = repoSelect.value;
+           repoSelect.innerHTML = '<option>Loading...</option>';
+           try {
+             const res = await fetch(`${API_URL}?fetchRepos=true`);
+             if (!res.ok) {
+               const err = await res.json().catch(() => ({}));
+               repoSelect.innerHTML = `<option>${escapeHtml(err.error || 'API Error')}</option>`;
+               return;
+             }
+             const repos = await res.json();
+             repoCache = repos || [];
+             renderRepoOptions(previouslySelected);
+             loadBranches();
+           } catch (err) {
+             repoSelect.innerHTML = '<option>Network error</option>';
+           }
+         }
+         document.getElementById('fetchReposBtn').addEventListener('click', loadRepos);
+         repoSelect.addEventListener('change', () => { updatePinBtn(); loadBranches(); });
+         branchSelect.addEventListener('change', () => refreshSkips());
+         loadRepos();
+
+         // Whatever the outcome, the repo/branch may have changed — so what is
+         // "already sent" for the queue has to be worked out again.
+         async function loadBranches() {
+           try { await loadBranchesInner(); } finally { refreshSkips(); }
+         }
+         async function loadBranchesInner() {
+           const repo = repoSelect.value;
+           if (!repo || repo.indexOf('/') === -1) {
+             branchSelect.innerHTML = '<option value="">default branch</option>';
+             return;
+           }
+           branchSelect.innerHTML = '<option value="">Loading branches...</option>';
+           try {
+             const res = await fetch(`${API_URL}?listBranches=${encodeURIComponent(repo)}`);
+             if (!res.ok) {
+               branchSelect.innerHTML = '<option value="">default branch</option>';
+               return;
+             }
+             const branches = await res.json();
+             branchSelect.innerHTML = '<option value="">default branch</option>' +
+               branches.map(b => `<option value="${escapeHtml(b.name)}">${escapeHtml(b.name)}${b.protected ? ' 🔒' : ''}</option>`).join('');
+           } catch (_) {
+             branchSelect.innerHTML = '<option value="">default branch</option>';
+           }
+         }
+
+         function currentBranch() {
+           return branchSelect.value || undefined; // undefined = let backend use repo default
+         }
+
+         function currentCommitMessage(fallback) {
+           const typed = document.getElementById('commitMsgInput').value.trim();
+           return typed || fallback;
+         }
+
+         // ── Create new repo (inline form) ──
+         const newRepoToggleBtn = document.getElementById('newRepoToggleBtn');
+         const newRepoForm = document.getElementById('newRepoForm');
+         const visPrivateBtn = document.getElementById('visPrivateBtn');
+         const visPublicBtn = document.getElementById('visPublicBtn');
+         let newRepoIsPrivate = true;
+
+         newRepoToggleBtn.addEventListener('click', () => newRepoForm.classList.toggle('open'));
+         visPrivateBtn.addEventListener('click', () => {
+           newRepoIsPrivate = true;
+           visPrivateBtn.classList.add('active');
+           visPublicBtn.classList.remove('active');
+         });
+         visPublicBtn.addEventListener('click', () => {
+           newRepoIsPrivate = false;
+           visPublicBtn.classList.add('active');
+           visPrivateBtn.classList.remove('active');
+         });
+
+         document.getElementById('createRepoBtn').addEventListener('click', async () => {
+           const nameInput = document.getElementById('newRepoName');
+           const descInput = document.getElementById('newRepoDesc');
+           const btn = document.getElementById('createRepoBtn');
+           const label = document.getElementById('createRepoBtnLabel');
+           const name = nameInput.value.trim();
+           if (!name) return showToast('Enter a repository name', 'bad');
+
+           btn.disabled = true;
+           const originalLabel = label.textContent;
+           label.textContent = 'Creating...';
+           try {
+             const res = await fetch(API_URL, {
+               method: 'POST',
+               headers: { 'Content-Type': 'application/json' },
+               body: JSON.stringify({ createRepo: true, name, description: descInput.value.trim(), isPrivate: newRepoIsPrivate })
+             });
+             const data = await res.json();
+             if (!res.ok) throw new Error(data.error || 'Could not create repository');
+
+             showToast(`Created ${data.full_name}`, 'good');
+             nameInput.value = '';
+             descInput.value = '';
+             newRepoForm.classList.remove('open');
+             await loadRepos();
+             repoSelect.value = data.full_name;
+             loadBranches();
+           } catch (err) {
+             showToast(err.message || 'Repository creation failed', 'bad');
+           } finally {
+             btn.disabled = false;
+             label.textContent = originalLabel;
+           }
+         });
+
+         // ══════════════════════════════════════════════════════════
+         // FILE INTAKE — plain files + zip extraction
+         // ══════════════════════════════════════════════════════════
+         const dropzone = document.getElementById('dropzone');
+         const fileInput = document.getElementById('fileInput');
+         const zipProgress = document.getElementById('zipProgress');
+         const zipProgressText = document.getElementById('zipProgressText');
+
+         fileInput.addEventListener('change', async (e) => {
+           await intake(Array.from(e.target.files));
+           e.target.value = '';
+         });
+
+         ['dragenter', 'dragover'].forEach(evt =>
+           dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('drag-over'); })
+         );
+         ['dragleave', 'drop'].forEach(evt =>
+           dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove('drag-over'); })
+         );
+         dropzone.addEventListener('drop', async (e) => {
+           e.preventDefault();
+           const dt = e.dataTransfer;
+           if (!dt) return;
+           await intake(Array.from(dt.files || []));
+         });
+
+         async function intake(files) {
+           for (const file of files) {
+             if (file.name.toLowerCase().endsWith('.zip')) {
+               await intakeZip(file);
+             } else {
+               await addSingleFile(file, file.name, file.webkitRelativePath || '');
+             }
+           }
+           refreshSkips();
+         }
+
+         async function intakeZip(zipFile) {
+           zipProgress.style.display = 'flex';
+           zipProgressText.textContent = `Reading ${zipFile.name}...`;
+           try {
+             const zip = await JSZip.loadAsync(zipFile);
+             const entries = Object.values(zip.files).filter(e => !e.dir);
+             let done = 0;
+             for (const entry of entries) {
+               const parts = entry.name.split('/');
+               const leafName = parts[parts.length - 1];
+               if (!leafName) { continue; }
+               if (settings.skipDotfiles && leafName.startsWith('.')) { continue; }
+               if (/(^|\/)__MACOSX(\/|$)/.test(entry.name)) continue;
+               done++;
+               zipProgressText.textContent = `Extracting ${leafName} (${done}/${entries.length})...`;
+               const blob = await entry.async('blob');
+               const asFile = new File([blob], leafName, { type: blob.type || guessMime(leafName) });
+               await addSingleFile(asFile, leafName, entry.name);
+             }
+             showToast(`Unpacked ${done} file${done === 1 ? '' : 's'} from ${zipFile.name}`, 'good');
+           } catch (err) {
+             showToast(`Couldn't read ${zipFile.name} — not a valid zip?`, 'bad');
+           } finally {
+             zipProgress.style.display = 'none';
+           }
+         }
+
+         function guessMime(name) {
+           if (name.endsWith('.js')) return 'text/javascript';
+           if (name.endsWith('.html')) return 'text/html';
+           if (name.endsWith('.css')) return 'text/css';
+           if (name.endsWith('.json')) return 'application/json';
+           return 'application/octet-stream';
+         }
+
+         async function addSingleFile(file, fileName, relPath) {
+           const content = await toBase64(file);
+           const path = computePath(fileName, relPath);
+           fileState.push({
+             id: ++idCounter,
+             order: ++orderCounter,
+             originalName: fileName,
+             relPath,
+             content,
+             path,
+             size: file.size,
+             status: 'pending',
+             skip: null, // 'first' | 'sent' | 'exists' while the file is being left out of a push
+             userEdited: false,
+           });
+         }
+
+         function toBase64(file) {
+           return new Promise((resolve, reject) => {
+             const reader = new FileReader();
+             reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+             reader.onerror = reject;
+             reader.readAsDataURL(file);
+           });
+         }
+
+         function formatSize(bytes) {
+           if (bytes < 1024) return bytes + ' B';
+           if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+           return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+         }
+
+         function extOf(name) {
+           const m = /\.([a-z0-9]+)$/i.exec(name);
+           return m ? m[1].toLowerCase() : '';
+         }
+         function chipFor(name) {
+           const ext = extOf(name);
+           if (ext === 'js') return { cls: 'chip-js', label: 'JS' };
+           if (ext === 'html' || ext === 'htm') return { cls: 'chip-html', label: 'H' };
+           if (ext === 'css') return { cls: 'chip-css', label: 'C' };
+           if (ext === 'json') return { cls: 'chip-json', label: '{}' };
+           return { cls: 'chip-other', label: (ext || '?').slice(0, 2).toUpperCase() };
+         }
+
+         // ══════════════════════════════════════════════════════════
+         // QUEUE MANAGEMENT
+         // ══════════════════════════════════════════════════════════
+         window.updatePath = (id, newPath) => {
+           const file = fileState.find(f => f.id === id);
+           if (file) { file.path = newPath; file.userEdited = true; }
+         };
+
+         window.removeFile = (id) => {
+           fileState = fileState.filter(f => f.id !== id);
+           renderQueue();
+         };
+
+         // A big queue is never drawn in full: thousands of cards, re-rendered
+         // on every status change, is what makes a phone tab run out of memory.
+         const RENDER_STEP = 200;
+         let renderLimit = RENDER_STEP;
+         let showSkipped = false;
+         window.toggleShowSkipped = () => { showSkipped = !showSkipped; renderQueue(); };
+         window.showMoreQueue = () => { renderLimit += RENDER_STEP; renderQueue(); };
+
+         const isSkipped = f => !!f.skip && f.status !== 'done';
+         const isPushable = f => f.status !== 'done' && !f.skip;
+
+         function statusBadge(f) {
+           const status = f.status;
+           if (isSkipped(f) && status !== 'pushing') {
+             const why = f.skip === 'first' ? 'first N' : f.skip === 'sent' ? 'sent earlier' : 'on GitHub';
+             return `<span class="file-status status-skipped">skipped · ${why}</span>`;
+           }
+           if (status === 'done') return `<span class="file-status status-done"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>pushed</span>`;
+           if (status === 'error') return `<span class="file-status status-error"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>failed</span>`;
+           if (status === 'pushing') return `<span class="file-status status-pushing"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="spin"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>pushing</span>`;
+           return `<span class="file-status status-pending">pending</span>`;
+         }
+
+         function renderQueue() {
+           const container = document.getElementById('fileQueue');
+           const pushBtn = document.getElementById('pushBtn');
+           const emptyState = document.getElementById('emptyState');
+           const fileCountLabel = document.getElementById('fileCountLabel');
+
+           if (fileState.length === 0) {
+             // Empty queue: start numbering (and paging) from scratch.
+             orderCounter = 0; renderLimit = RENDER_STEP; showSkipped = false;
+           }
+
+           emptyState.style.display = fileState.length === 0 ? 'block' : 'none';
+           container.style.display = fileState.length === 0 ? 'none' : 'flex';
+
+           const skipCounts = { first: 0, sent: 0, exists: 0 };
+           for (const f of fileState) if (isSkipped(f)) skipCounts[f.skip] = (skipCounts[f.skip] || 0) + 1;
+           const skippedTotal = skipCounts.first + skipCounts.sent + skipCounts.exists;
+
+           fileCountLabel.textContent = fileState.length === 0
+             ? 'no files queued'
+             : `${fileState.length} file${fileState.length === 1 ? '' : 's'} queued` + (skippedTotal ? ` · ${skippedTotal} skipped` : '');
+
+           // Keep the push button's label in sync with what a click will
+           // actually do — plain "Push N files" normally, or "Retry N failed
+           // files" once some files in the queue are done and some aren't.
+           updatePushBtnLabel();
+
+           const listed = showSkipped ? fileState : fileState.filter(f => !isSkipped(f));
+           const shown = listed.slice(0, renderLimit);
+           const notShown = listed.length - shown.length;
+           const skipParts = [];
+           if (skipCounts.first) skipParts.push(`${skipCounts.first} by "first N"`);
+           if (skipCounts.sent) skipParts.push(`${skipCounts.sent} sent earlier`);
+           if (skipCounts.exists) skipParts.push(`${skipCounts.exists} already on GitHub`);
+           const skipBar = skippedTotal
+             ? `<button type="button" class="queue-more" onclick="toggleShowSkipped()">${skippedTotal} skipped (${skipParts.join(' · ')}) — tap to ${showSkipped ? 'hide' : 'show'}</button>`
+             : '';
+           const moreBar = notShown > 0
+             ? `<button type="button" class="queue-more" onclick="showMoreQueue()">Show ${Math.min(RENDER_STEP, notShown)} more · ${notShown} not shown</button>`
+             : '';
+
+           container.innerHTML = skipBar + shown.map((f, i) => {
+             const chip = chipFor(f.originalName);
+             const cardClass = isSkipped(f) ? ' is-skipped' : f.status === 'done' ? ' is-done' : f.status === 'error' ? ' is-error' : '';
+             const inputClass = f._flash ? ' path-rewrite-flash' : '';
+             return `
+             <div class="file-card${cardClass}" style="animation-delay:${Math.min(i, 8) * 25}ms">
+               <div class="file-card-top">
+                 <div class="file-meta">
+                   <span class="file-type-chip ${chip.cls}">${chip.label}</span>
+                   <div style="min-width:0;">
+                     <div class="file-name">${escapeHtml(f.originalName)}</div>
+                     <div class="file-size">${formatSize(f.size)}</div>
+                   </div>
+                 </div>
+                 <div style="display:flex;align-items:center;gap:8px;">
+                   ${statusBadge(f)}
+                   <button class="remove-btn" onclick="removeFile(${f.id})" title="Remove">
+                     <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                   </button>
+                 </div>
+               </div>
+               <div class="path-input-wrap">
+                 <svg class="path-icon" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                 <input class="${inputClass}" type="text" value="${escapeHtml(f.path)}" onchange="updatePath(${f.id}, this.value)">
+               </div>
+             </div>`;
+           }).join('') + moreBar;
+
+           fileState.forEach(f => f._flash = false);
+
+           pushBtn.disabled = fileState.length === 0;
+         }
+
+         function escapeHtml(s) {
+           return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+         }
+
+         // ══════════════════════════════════════════════════════════
+         // TOASTS
+         // ══════════════════════════════════════════════════════════
+         function showToast(message, kind = 'good') {
+           const stack = document.getElementById('toastStack');
+           const el = document.createElement('div');
+           el.className = `toast ${kind}`;
+           const icon = kind === 'good'
+             ? '<svg class="toast-icon" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>'
+             : '<svg class="toast-icon" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v4m0 4h.01M10.29 3.86l-8.18 14.18A1.5 1.5 0 003.5 20.5h17a1.5 1.5 0 001.39-2.46L13.71 3.86a1.5 1.5 0 00-2.42 0z"/></svg>';
+           el.innerHTML = `${icon}<span>${escapeHtml(message)}</span>`;
+           stack.appendChild(el);
+           setTimeout(() => {
+             el.style.transition = 'opacity .25s, transform .25s';
+             el.style.opacity = '0';
+             el.style.transform = 'translateY(-8px)';
+             setTimeout(() => el.remove(), 250);
+           }, 3400);
+         }
+
+
+         // ══════════════════════════════════════════════════════════
+         // MULTI-SELECT REPO DELETE
+         // ══════════════════════════════════════════════════════════
+         (function () {
+           const overlay = document.getElementById('drOverlay');
+           const list = document.getElementById('drList');
+           const search = document.getElementById('drSearch');
+           const confirmInput = document.getElementById('drConfirm');
+           const goBtn = document.getElementById('drGo');
+           const picked = new Set();
+           let busy = false;
+
+           function visibleRepos() {
+             const q = search.value.trim().toLowerCase();
+             return repoCache.filter(r => !q || r.full_name.toLowerCase().includes(q));
+           }
+           function render() {
+             list.innerHTML = visibleRepos().map(r => `
+               <label class="dr-row ${r.can_delete ? '' : 'disabled'}" data-repo="${escapeHtml(r.full_name)}">
+                 <input type="checkbox" ${picked.has(r.full_name) ? 'checked' : ''} ${r.can_delete ? '' : 'disabled'}>
+                 <span class="dr-name">${escapeHtml(r.full_name)}</span>
+                 ${r.private ? '<span class="dr-tag">PRIVATE</span>' : ''}
+                 ${r.can_delete ? '' : '<span class="dr-tag">NO ADMIN</span>'}
+                 <span class="dr-status"></span>
+               </label>`).join('') || '<div style="padding:20px;text-align:center;opacity:.6">No repos</div>';
+             updateGo();
+           }
+           function updateGo() {
+             const n = picked.size;
+             goBtn.textContent = n ? `Delete ${n} repo${n === 1 ? '' : 's'}` : 'Delete selected';
+             goBtn.disabled = busy || n === 0 || confirmInput.value.trim() !== 'DELETE';
+           }
+           function open() {
+             picked.clear(); search.value = ''; confirmInput.value = '';
+             overlay.classList.add('open');
+             render();
+           }
+           function close() { if (!busy) overlay.classList.remove('open'); }
+
+           document.getElementById('delReposBtn').addEventListener('click', async () => {
+             if (!repoCache.length) await loadRepos();
+             open();
+           });
+           document.getElementById('drClose').addEventListener('click', close);
+           overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+           search.addEventListener('input', render);
+           confirmInput.addEventListener('input', updateGo);
+           document.getElementById('drAll').addEventListener('click', () => {
+             visibleRepos().filter(r => r.can_delete).forEach(r => picked.add(r.full_name));
+             render();
+           });
+           document.getElementById('drNone').addEventListener('click', () => { picked.clear(); render(); });
+           list.addEventListener('change', e => {
+             const row = e.target.closest('.dr-row'); if (!row) return;
+             const name = row.dataset.repo;
+             e.target.checked ? picked.add(name) : picked.delete(name);
+             updateGo();
+           });
+
+           goBtn.addEventListener('click', async () => {
+             if (busy || !picked.size) return;
+             busy = true; updateGo();
+             const targets = [...picked];
+             let ok = 0, failed = 0;
+             for (const full of targets) {
+               const row = [...list.querySelectorAll('.dr-row')].find(r => r.dataset.repo === full);
+               const status = row && row.querySelector('.dr-status');
+               if (status) { status.className = 'dr-status'; status.textContent = 'deleting...'; }
+               try {
+                 const res = await fetch(`${API_URL}?deleteRepo=${encodeURIComponent(full)}`, { method: 'DELETE' });
+                 const data = await res.json().catch(() => ({}));
+                 if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                 ok++; picked.delete(full);
+                 repoCache = repoCache.filter(r => r.full_name !== full);
+                 clearTrackedRepo(full);
+                 if (full === pinnedRepo) setPinned('');
+                 if (status) { status.className = 'dr-status ok'; status.textContent = 'deleted'; }
+               } catch (err) {
+                 failed++;
+                 if (status) { status.className = 'dr-status err'; status.textContent = 'failed'; row.title = err.message; }
+                 if (failed === 1) showToast(err.message, 'bad');
+               }
+             }
+             busy = false;
+             confirmInput.value = '';
+             showToast(`Deleted ${ok} repo${ok === 1 ? '' : 's'}${failed ? `, ${failed} failed` : ''}`, failed ? 'bad' : 'good');
+             await loadRepos();
+             setTimeout(render, 900);
+           });
+         })();
+
+         // ══════════════════════════════════════════════════════════
+         // SKIP & RESUME
+         //   - "first N"        : files at the start of the queue order
+         //   - "sent earlier"   : remembered in localStorage from a previous run
+         //   - "already on GitHub": checked against the repo when you push
+         // A skipped file stays in the queue, it just isn't pushed.
+         // ══════════════════════════════════════════════════════════
+         const PROGRESS_KEY = 'pusher.progress.v1';   // { "owner/repo@branch": { t, f: { path: size } } }
+         const PROGRESS_MAX_TARGETS = 12;
+         const targetKey = (repo, branch) => `${repo}@${branch || ''}`;
+         const hasRepoSelected = () => { const r = repoSelect.value; return !!r && r.indexOf('/') !== -1; };
+
+         function readProgressStore() {
+           try {
+             const o = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
+             return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+           } catch (_) { return {}; }
+         }
+         function writeProgressStore(store) {
+           const keys = Object.keys(store);
+           if (keys.length > PROGRESS_MAX_TARGETS) {
+             keys.sort((a, b) => ((store[a] && store[a].t) || 0) - ((store[b] && store[b].t) || 0))
+               .slice(0, keys.length - PROGRESS_MAX_TARGETS)
+               .forEach(k => delete store[k]);
+           }
+           try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(store)); return true; } catch (_) { return false; }
+         }
+         function getTracked(repo, branch) {
+           const e = readProgressStore()[targetKey(repo, branch)];
+           return (e && e.f && typeof e.f === 'object') ? e.f : {};
+         }
+         let progressSaveWarned = false;
+         function recordPushed(repo, branch, files) {
+           if (!settings.trackProgress || !repo || !files.length) return;
+           const store = readProgressStore();
+           const k = targetKey(repo, branch);
+           const entry = (store[k] && store[k].f) ? store[k] : { t: 0, f: {} };
+           files.forEach(f => { entry.f[f.path] = f.size; });
+           entry.t = Date.now();
+           store[k] = entry;
+           if (!writeProgressStore(store) && !progressSaveWarned) {
+             progressSaveWarned = true;
+             showToast("Couldn't save resume progress on this device (storage full or blocked)", 'bad');
+           }
+           updateResumeNote();
+         }
+         function untrackPaths(repo, branch, shouldDrop) {
+           const store = readProgressStore();
+           const k = targetKey(repo, branch);
+           const entry = store[k];
+           if (!entry || !entry.f) return;
+           let changed = false;
+           Object.keys(entry.f).forEach(p => { if (shouldDrop(p)) { delete entry.f[p]; changed = true; } });
+           if (!changed) return;
+           if (Object.keys(entry.f).length === 0) delete store[k];
+           writeProgressStore(store);
+           updateResumeNote();
+         }
+         function clearTracked(repo, branch) {
+           const store = readProgressStore();
+           const k = targetKey(repo, branch);
+           if (store[k]) { delete store[k]; writeProgressStore(store); }
+           updateResumeNote();
+         }
+         function clearTrackedRepo(repo) {
+           const store = readProgressStore();
+           let changed = false;
+           Object.keys(store).forEach(k => { if (k.startsWith(repo + '@')) { delete store[k]; changed = true; } });
+           if (changed) writeProgressStore(store);
+         }
+         // Whenever we read the real file list from GitHub, forget remembered
+         // files that are no longer there (deleted or moved), so they are
+         // pushed again instead of being skipped by mistake.
+         function reconcileTracked(repo, branch, treeFiles, truncated) {
+           if (truncated || !Array.isArray(treeFiles)) return;
+           const present = new Set(treeFiles.map(f => f.path));
+           untrackPaths(repo, branch, p => !present.has(p));
+         }
+
+         // Which target the 'exists' marks were worked out for. Switching repo or
+         // branch makes them stale, so computeLocalSkips() drops them.
+         let remoteCheckKey = '';
+
+         function computeLocalSkips() {
+           const n = cleanSkipFirst(settings.skipFirst);
+           const ok = hasRepoSelected();
+           const branch = currentBranch();
+           const tracked = (settings.trackProgress && ok) ? getTracked(repoSelect.value, branch) : {};
+           const keepRemote = settings.skipExisting && ok && remoteCheckKey === targetKey(repoSelect.value, branch);
+           for (const f of fileState) {
+             if (f.status === 'done') { f.skip = null; continue; }
+             let reason = null;
+             if (f.order <= n) reason = 'first';
+             else if (Object.prototype.hasOwnProperty.call(tracked, f.path) && tracked[f.path] === f.size) reason = 'sent';
+             else if (keepRemote && f.skip === 'exists') reason = 'exists';
+             f.skip = reason;
+           }
+         }
+
+         function refreshSkips() {
+           computeLocalSkips();
+           renderQueue();
+           updateResumeNote();
+         }
+
+         // The amber note above the drop zone + the line in settings.
+         function updateResumeNote() {
+           const note = document.getElementById('resumeNote');
+           const text = document.getElementById('resumeNoteText');
+           const info = document.getElementById('progressInfo');
+           if (!note || !text || !info) return;
+           const repo = repoSelect.value;
+           const branch = currentBranch();
+           const count = hasRepoSelected() ? Object.keys(getTracked(repo, branch)).length : 0;
+           if (count > 0) {
+             info.innerHTML = `<button type="button" class="inline-link bad" onclick="forgetProgress()">Forget ${count} saved</button>`;
+           } else {
+             info.textContent = hasRepoSelected() ? 'Nothing saved for this repo yet.' : '';
+           }
+           if (settings.trackProgress && count > 0) {
+             const queued = fileState.filter(f => f.skip === 'sent').length;
+             const where = `${repo}${branch ? ' (' + branch + ')' : ''}`;
+             text.textContent = queued
+               ? `${count} file${count === 1 ? ' is' : 's are'} remembered as already pushed to ${where}. ${queued} in the queue will be skipped.`
+               : `${count} file${count === 1 ? ' is' : 's are'} remembered as already pushed to ${where}. Add the same zip again and those will be skipped.`;
+             note.classList.add('show');
+           } else {
+             note.classList.remove('show');
+           }
+         }
+         window.forgetProgress = () => {
+           if (!hasRepoSelected()) return;
+           clearTracked(repoSelect.value, currentBranch());
+           refreshSkips();
+           showToast('Saved progress cleared for this repo', 'good');
+         };
+         document.getElementById('resumeForgetBtn').addEventListener('click', () => window.forgetProgress());
+
+         // Git's own blob hash (sha1 of "blob <size>\0<bytes>"), so a queued file
+         // can be compared with what GitHub already holds without downloading it.
+         async function gitBlobSha(b64) {
+           const bin = atob(b64);
+           const n = bin.length;
+           const head = new TextEncoder().encode(`blob ${n}\0`);
+           const buf = new Uint8Array(head.length + n);
+           buf.set(head, 0);
+           for (let i = 0; i < n; i++) buf[head.length + i] = bin.charCodeAt(i);
+           const digest = await crypto.subtle.digest('SHA-1', buf);
+           return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+         }
+
+         // Asks GitHub which paths already exist and marks matching queue files
+         // as skipped ('exists'). Throws if GitHub can't be read, so a push never
+         // quietly falls back to re-sending everything.
+         async function applyRemoteSkip(repo, branch, candidates, onProgress) {
+           const identical = settings.skipIdentical;
+           if (identical && !(window.crypto && crypto.subtle)) {
+             throw new Error("this browser can't compare file contents on a non-HTTPS page — turn off “Only if the content is identical”");
+           }
+           const qs = new URLSearchParams({ listTree: repo });
+           if (branch) qs.set('branch', branch);
+           const res = await fetch(`${API_URL}?${qs.toString()}`);
+           const data = await res.json().catch(() => ({}));
+           if (!res.ok || !Array.isArray(data.files)) throw new Error(data.error || `GitHub answered ${res.status}`);
+
+           reconcileTracked(repo, branch, data.files, data.truncated);
+           const remote = new Map(data.files.map(f => [f.path, f.sha]));
+           remoteCheckKey = targetKey(repo, branch);
+
+           let skipped = 0, checked = 0;
+           for (const f of candidates) {
+             f.skip = null;
+             if (!remote.has(f.path)) continue;
+             if (identical) {
+               let same = false;
+               try { same = (await gitBlobSha(f.content)) === remote.get(f.path); } catch (_) {}
+               if (onProgress && (++checked % 25 === 0)) onProgress(checked);
+               if (!same) continue;
+             }
+             f.skip = 'exists';
+             skipped++;
+           }
+           return { skipped, truncated: !!data.truncated };
+         }
+
+         // ══════════════════════════════════════════════════════════
+         // PUSH
+         // ══════════════════════════════════════════════════════════
+         document.getElementById('pushBtn').addEventListener('click', async () => {
+           const repo = repoSelect.value;
+           if (!repo) return showToast('Select a repository first', 'bad');
+           if (fileState.length === 0) return showToast('Add at least one file', 'bad');
+
+           const btn = document.getElementById('pushBtn');
+           const label = document.getElementById('pushBtnLabel');
+           btn.disabled = true;
+           const branch = currentBranch();
+
+           try {
+             // Work out what to leave out: the first N files and anything
+             // remembered from an earlier run...
+             remoteCheckKey = ''; // forget older "already on GitHub" marks — they get re-checked below
+             computeLocalSkips();
+             let toPush = fileState.filter(isPushable);
+
+             // ...and, if asked, anything GitHub already has.
+             if (settings.skipExisting && toPush.length > 0) {
+               label.textContent = 'Checking GitHub...';
+               try {
+                 const r = await applyRemoteSkip(repo, branch, toPush, n => { label.textContent = `Comparing files ${n}/${toPush.length}...`; });
+                 if (r.truncated) showToast('Repo is very large — some existing files may not be detected', 'bad');
+               } catch (err) {
+                 renderQueue();
+                 return showToast(`Couldn't check what's already on GitHub — ${err.message}. Turn off “Skip files already on GitHub” to push anyway.`, 'bad');
+               }
+               toPush = fileState.filter(isPushable);
+             }
+             renderQueue();
+
+             // Only push files that aren't already confirmed on GitHub. After a
+             // partial failure, fileState still holds every file — 'done' ones
+             // already landed in an earlier commit, so re-pushing them would
+             // create duplicate/no-op commits. 'error' and 'pending' (never
+             // attempted because an earlier chunk in the same run failed) are
+             // the only ones that still need pushing.
+             if (toPush.length === 0) {
+               const skipped = fileState.filter(isSkipped).length;
+               return showToast(skipped
+                 ? `Nothing to push — all ${skipped} file${skipped === 1 ? ' is' : 's are'} skipped`
+                 : 'Nothing to push — everything already committed', 'good');
+             }
+
+             const originalLabel = label.textContent;
+             // By default use the bulk endpoint so a push — 1 file or 1,000 —
+             // lands as a single commit (chunked into multiple only when the
+             // batch exceeds MAX_CHUNK_FILES/MAX_CHUNK_BYTES). Flipping the
+             // "push one file per commit" setting switches to pushOneByOne
+             // instead, same as the delete side offers both "1 commit" and
+             // "per folder/file" modes.
+             if (settings.perFileCommit) {
+               await pushOneByOne(repo, label, originalLabel, toPush);
+             } else {
+               await pushBulk(repo, label, originalLabel, toPush);
+             }
+           } finally {
+             renderQueue();
+             btn.disabled = fileState.length === 0;
+           }
+         });
+
+         // Keeps the push button honest about what a click will actually do —
+         // "Push 319 files" vs "Retry 12 failed files" after a partial failure.
+         function updatePushBtnLabel() {
+           const label = document.getElementById('pushBtnLabel');
+           if (!label) return;
+           const total = fileState.length;
+           let done = 0, skipped = 0;
+           for (const f of fileState) { if (f.status === 'done') done++; else if (f.skip) skipped++; }
+           const remaining = total - done - skipped;
+           const suffix = settings.perFileCommit ? ` (${remaining} commit${remaining === 1 ? '' : 's'})` : ' (1 commit)';
+           if (total === 0) {
+             label.textContent = 'Push files';
+           } else if (remaining === 0 && done === 0) {
+             label.textContent = 'Nothing to push — all skipped';
+           } else if (done === 0) {
+             label.textContent = `Push ${remaining} file${remaining === 1 ? '' : 's'}${suffix}`;
+           } else {
+             label.textContent = `Retry ${remaining} failed file${remaining === 1 ? '' : 's'}`;
+           }
+         }
+
+         // Chunking: the first commit takes up to 100 files, every later one
+         // up to 50 (smaller = finishes inside the server time limit). A byte
+         // cap still applies so a chunk never goes over the ~4.5MB body limit.
+         const FIRST_CHUNK_FILES = 100;
+         const NEXT_CHUNK_FILES = 50;
+         const MAX_CHUNK_BYTES = 3 * 1024 * 1024;
+
+         function chunkFilesBySize(files) {
+           const chunks = [];
+           let current = [];
+           let currentBytes = 0;
+           for (const f of files) {
+             const approxBytes = f.content.length + f.path.length + 64;
+             const limit = chunks.length === 0 ? FIRST_CHUNK_FILES : NEXT_CHUNK_FILES;
+             if (current.length > 0 && (currentBytes + approxBytes > MAX_CHUNK_BYTES || current.length >= limit)) {
+               chunks.push(current);
+               current = [];
+               currentBytes = 0;
+             }
+             current.push(f);
+             currentBytes += approxBytes;
+           }
+           if (current.length > 0) chunks.push(current);
+           return chunks;
+         }
+
+         // ── Live push card ──
+         const pushCardEl = document.getElementById('pushCard');
+         let pcState = null, pcRaf = 0;
+
+         function pcBuild(batches, totalFiles, totalBytes) {
+           pcState = { batches, totalFiles, totalBytes };
+           pushCardEl.innerHTML = `
+             <div class="pc-head">
+               <div><div class="pc-title">Pushing to GitHub</div><div class="pc-sub" id="pcSub"></div></div>
+               <div class="pc-pct" id="pcPct">0%</div>
+             </div>
+             <div class="pc-bar pc-bar-main"><div class="pc-fill" id="pcFill"></div></div>
+             <div class="pc-list">${batches.map((b, i) => `
+               <div class="pc-batch wait" id="pcB${i}">
+                 <div class="pc-brow">
+                   <span class="pc-bname">Batch ${i + 1}/${batches.length}</span>
+                   <span class="pc-bmeta">${b.files} files · ${formatSize(b.bytes)}</span>
+                   <span class="pc-bstate" id="pcS${i}">Waiting</span>
+                 </div>
+                 <div class="pc-bar"><div class="pc-fill" id="pcF${i}"></div></div>
+               </div>`).join('')}</div>`;
+           pushCardEl.style.display = 'block';
+           document.getElementById('pushBtn').style.display = 'none';
+           pcPaint();
+         }
+
+         function pcHide() {
+           pcState = null;
+           pushCardEl.style.display = 'none';
+           document.getElementById('pushBtn').style.display = '';
+         }
+
+         function pcUpdate() {
+           if (pcRaf) return;
+           pcRaf = requestAnimationFrame(() => { pcRaf = 0; pcPaint(); });
+         }
+
+         function pcPaint() {
+           const s = pcState;
+           if (!s) return;
+           let weighted = 0, totalW = 0, filesDone = 0, active = -1;
+           s.batches.forEach((b, i) => {
+             const w = Math.max(b.bytes, 1);
+             weighted += b.pct * w; totalW += w;
+             if (b.state === 'done') filesDone += b.files;
+             if (b.state === 'active') active = i;
+             const fill = document.getElementById('pcF' + i);
+             if (!fill) return;
+             fill.style.width = b.pct.toFixed(1) + '%';
+             document.getElementById('pcS' + i).textContent =
+               b.state === 'done' ? 'Done ✓' :
+               b.state === 'error' ? 'Failed ✕' :
+               b.state === 'active' ? `${Math.round(b.pct)}% · ${b.phase}` : 'Waiting';
+             document.getElementById('pcB' + i).className = 'pc-batch ' + b.state;
+           });
+           const pct = totalW ? weighted / totalW : 0;
+           document.getElementById('pcFill').style.width = pct.toFixed(1) + '%';
+           document.getElementById('pcPct').textContent = Math.round(pct) + '%';
+           const shown = active >= 0 ? active + 1 : s.batches.filter(b => b.state !== 'wait').length;
+           document.getElementById('pcSub').textContent =
+             `Batch ${Math.max(shown, 1)}/${s.batches.length} · ${filesDone}/${s.totalFiles} files · ${formatSize(s.totalBytes)} total`;
+         }
+
+         // XHR (not fetch) so we get real upload progress, and so we can read
+         // the server's streamed progress lines while it is still working.
+         function sendChunk(body, onUpload, onServer) {
+           return new Promise((resolve) => {
+             const xhr = new XMLHttpRequest();
+             xhr.open('POST', API_URL);
+             xhr.setRequestHeader('Content-Type', 'application/json');
+             try { xhr.setRequestHeader('x-app-password', localStorage.getItem('push_pw') || ''); } catch (_) {}
+             let seen = 0, final = null;
+             const isStream = () => (xhr.getResponseHeader('content-type') || '').includes('ndjson');
+             const readLines = () => {
+               const text = xhr.responseText;
+               let nl;
+               while ((nl = text.indexOf('\n', seen)) !== -1) {
+                 const line = text.slice(seen, nl).trim();
+                 seen = nl + 1;
+                 if (!line) continue;
+                 try {
+                   const m = JSON.parse(line);
+                   if (m.type === 'progress') onServer(m); else final = m;
+                 } catch (_) {}
+               }
+             };
+             xhr.upload.onprogress = (e) => { if (e.lengthComputable) onUpload(e.loaded / e.total); };
+             xhr.upload.onload = () => onUpload(1);
+             xhr.onprogress = () => { if (isStream()) readLines(); };
+             xhr.onerror = () => resolve({ status: 0, body: { error: 'Network error while sending this batch' } });
+             xhr.onload = () => {
+               if (isStream()) {
+                 readLines();
+                 if (!final) return resolve({ status: 504, body: { error: 'Connection closed before GitHub confirmed the commit' } });
+                 return resolve(final.type === 'result' ? { status: 200, body: final } : { status: final.status || 500, body: final });
+               }
+               let b = {};
+               try { b = JSON.parse(xhr.responseText); } catch (_) {}
+               resolve({ status: xhr.status, body: b });
+             };
+             xhr.send(body);
+           });
+         }
+
+         async function pushBulk(repo, label, originalLabel, filesToPush) {
+           filesToPush = filesToPush || fileState;
+           filesToPush.forEach(f => f.status = 'pushing');
+           renderQueue();
+
+           const allFiles = filesToPush.map(f => ({ path: f.path, content: f.content, _ref: f }));
+           const chunks = chunkFilesBySize(allFiles);
+           const baseMessage = currentCommitMessage(`Add ${filesToPush.length} files`);
+           const branch = currentBranch();
+           const batches = chunks.map(c => ({ files: c.length, bytes: c.reduce((s, f) => s + (f._ref.size || 0), 0), pct: 0, state: 'wait', phase: '' }));
+           pcBuild(batches, filesToPush.length, batches.reduce((s, b) => s + b.bytes, 0));
+
+           let totalCommitted = 0;
+           const allErrors = [];
+
+           try {
+             for (let i = 0; i < chunks.length; i++) {
+               const chunk = chunks[i];
+               const bt = batches[i];
+               bt.state = 'active'; bt.phase = 'Uploading'; bt.pct = 0;
+               pcUpdate();
+               const rowEl = document.getElementById('pcB' + i);
+               if (rowEl) rowEl.scrollIntoView({ block: 'nearest' });
+
+               const body = JSON.stringify({
+                 bulkCommit: true,
+                 stream: true,
+                 repo,
+                 branch,
+                 files: chunk.map(f => ({ path: f.path, content: f.content })),
+                 message: chunks.length > 1 ? `${baseMessage} (part ${i + 1}/${chunks.length})` : baseMessage
+               });
+
+               const onUpload = (u) => { bt.pct = u * 30; bt.phase = u >= 1 ? 'Processing' : 'Uploading'; pcUpdate(); };
+               const onServer = (m) => {
+                 if (m.stage === 'blobs') {
+                   bt.pct = 30 + 60 * (m.bytesTotal ? m.bytesDone / m.bytesTotal : m.done / m.total);
+                   bt.phase = `Files ${m.done}/${m.total}`;
+                 } else if (m.stage === 'tree') { bt.pct = 92; bt.phase = 'Building tree'; }
+                 else if (m.stage === 'commit') { bt.pct = 96; bt.phase = 'Committing'; }
+                 else if (m.stage === 'ref') { bt.pct = 98; bt.phase = 'Updating branch'; }
+                 pcUpdate();
+               };
+
+               // Gateway timeouts (502/503/504) and dropped connections get one
+               // immediate retry of the same batch.
+               let r;
+               for (let attempt = 0; attempt < 2; attempt++) {
+                 if (attempt > 0) { bt.pct = 0; bt.phase = 'Retrying'; pcUpdate(); }
+                 r = await sendChunk(body, onUpload, onServer);
+                 if (![0, 502, 503, 504].includes(r.status)) break;
+               }
+
+               if (r.status !== 200) {
+                 const err = r.body || {};
+                 console.error(`Bulk commit chunk ${i + 1}/${chunks.length} failed:`, err);
+                 let detailMsg = err.error || `Chunk ${i + 1}/${chunks.length} failed (HTTP ${r.status})`;
+                 if (Array.isArray(err.details) && err.details.length > 0) {
+                   const sample = err.details.slice(0, 3).map(d => `${d.path || '?'}: ${d.error}`).join(' | ');
+                   detailMsg += ` — ${sample}${err.details.length > 3 ? ` (+${err.details.length - 3} more)` : ''}`;
+                 }
+                 bt.state = 'error'; pcUpdate();
+                 chunk.forEach(f => f._ref.status = 'error');
+                 for (let j = i + 1; j < chunks.length; j++) {
+                   chunks[j].forEach(f => f._ref.status = 'pending');
+                 }
+                 renderQueue();
+                 throw new Error(detailMsg);
+               }
+
+               const data = r.body;
+               bt.pct = 100; bt.state = 'done'; bt.phase = 'Done'; pcUpdate();
+               const failedPaths = new Set((data.errors || []).map(e => e.path));
+               chunk.forEach(f => { f._ref.status = failedPaths.has(f.path) ? 'error' : 'done'; });
+
+               // Save what landed right now (so a refresh can pick up from here)
+               // and let go of its content — a pushed file never needs it again.
+               const landed = chunk.filter(f => !failedPaths.has(f.path));
+               recordPushed(repo, branch, landed.map(f => ({ path: f.path, size: f._ref.size })));
+               landed.forEach(f => { f.content = ''; f._ref.content = ''; });
+               renderQueue();
+
+               totalCommitted += data.committedCount || 0;
+               if (data.errors && data.errors.length) allErrors.push(...data.errors);
+             }
+
+             label.textContent = originalLabel;
+
+             if (allErrors.length === 0) {
+               finishCleanRun(repo, branch, `Pushed ${totalCommitted} file${totalCommitted === 1 ? '' : 's'} to GitHub in ${chunks.length} commit${chunks.length === 1 ? '' : 's'}`);
+             } else {
+               console.error('Per-file bulk commit errors:', allErrors);
+               const doneFiles = filesToPush.filter(f => f.status === 'done').map(f => f.path);
+               const failedFiles = filesToPush.filter(f => f.status === 'error').map(f => f.path);
+               const pendingFiles = filesToPush.filter(f => f.status === 'pending').map(f => f.path);
+               showPushResultModal({
+                 title: 'Bulk push partially failed',
+                 summary: `${totalCommitted} file${totalCommitted === 1 ? '' : 's'} committed, ${allErrors.length} failed. Click push again to retry only the failed files.` + resumeHint(totalCommitted),
+                 perFileErrors: allErrors,
+                 doneFiles, failedFiles, pendingFiles
+               });
+               fileState = fileState.filter(f => f.status !== 'done');
+               renderQueue();
+             }
+           } catch (err) {
+             label.textContent = originalLabel;
+             console.error('Bulk push failed:', err);
+             const doneFiles = filesToPush.filter(f => f.status === 'done').map(f => f.path);
+             const failedFiles = filesToPush.filter(f => f.status === 'error').map(f => f.path);
+             const pendingFiles = filesToPush.filter(f => f.status === 'pending').map(f => f.path);
+             showPushResultModal({
+               title: 'Bulk push failed',
+               summary: (err.message || 'Unknown error — see browser console for details.') +
+                 (totalCommitted > 0 ? ` ${totalCommitted} file${totalCommitted === 1 ? '' : 's'} committed before this failure — already on GitHub.` : '') +
+                 ' Click push again to retry only the files that failed.' + resumeHint(totalCommitted),
+               perFileErrors: [],
+               doneFiles, failedFiles, pendingFiles
+             });
+             fileState = fileState.filter(f => f.status !== 'done');
+             renderQueue();
+           } finally {
+             pcHide();
+           }
+         }
+
+         // A push that finished with no failures: the queue only keeps files that
+         // were skipped on purpose ("first N"). Anything verifiably on GitHub is
+         // dropped, and the saved progress is cleared so that pushing an edited
+         // copy of the same zip later isn't skipped by mistake.
+         function finishCleanRun(repo, branch, message) {
+           const onGitHub = fileState.filter(f => f.skip === 'sent' || f.skip === 'exists').length;
+           const first = fileState.filter(f => f.skip === 'first').length;
+           const extras = [];
+           if (onGitHub) extras.push(`${onGitHub} already on GitHub skipped`);
+           if (first) extras.push(`${first} left out by “first N”`);
+           showToast(message + (extras.length ? ` — ${extras.join(', ')}` : ''), 'good');
+           fileState = fileState.filter(f => f.status !== 'done' && f.skip !== 'sent' && f.skip !== 'exists');
+           clearTracked(repo, branch);
+           renderQueue();
+         }
+
+         function resumeHint(committed) {
+           return (settings.trackProgress && committed > 0)
+             ? ' Progress is saved on this device: after a refresh, add the same zip again and the files already pushed are skipped.'
+             : '';
+         }
+
+         // Full-screen overlay modal for push results. Used for both outright
+         // failures (whole chunk/request errored) and partial failures (some
+         // files errored, others committed fine) so there's one consistent
+         // place to review what happened, with a sticky header (title +
+         // copy + close always reachable even if the error/file list is
+         // long), and file lists split into done / failed / pending so
+         // successful pushes aren't mixed in with what still needs attention.
+         let lastPushResultText = '';
+
+         function showPushResultModal({ title, summary, perFileErrors, doneFiles, failedFiles, pendingFiles }) {
+           let overlay = document.getElementById('pushResultOverlay');
+           if (overlay) overlay.remove();
+
+           const errorLines = (perFileErrors || []).map(e => `${e.path}: ${e.error}`);
+           lastPushResultText = [title, summary, '', ...errorLines].join('\n');
+
+           const fileRow = (path, status) => {
+             const cls = status === 'done' ? 'pr-row-done' : status === 'failed' ? 'pr-row-failed' : 'pr-row-pending';
+             const icon = status === 'done' ? '✓' : status === 'failed' ? '✕' : '…';
+             return `<div class="pr-row ${cls}"><span class="pr-row-icon">${icon}</span><span class="pr-row-path">${escapeHtml(path)}</span></div>`;
+           };
+
+           // Only the first rows of a long list are drawn — a thousand-row list
+           // is slow to build on a phone and nobody scrolls through it.
+           const MAX_ROWS = 300;
+           const section = (label, files, status) => {
+             if (!files || files.length === 0) return '';
+             const extra = files.length - MAX_ROWS;
+             return `
+               <div class="pr-section">
+                 <div class="pr-section-head">${label} (${files.length})</div>
+                 <div class="pr-section-body">${files.slice(0, MAX_ROWS).map(p => fileRow(p, status)).join('')}${extra > 0 ? `<div class="pr-row pr-row-pending"><span class="pr-row-icon">…</span><span class="pr-row-path">and ${extra} more</span></div>` : ''}</div>
+               </div>`;
+           };
+
+           overlay = document.createElement('div');
+           overlay.id = 'pushResultOverlay';
+           overlay.className = 'pr-overlay';
+           overlay.innerHTML = `
+             <div class="pr-modal">
+               <div class="pr-header">
+                 <div class="pr-header-title">${escapeHtml(title)}</div>
+                 <div class="pr-header-actions">
+                   <button type="button" class="pr-btn" id="prCopyBtn">Copy error</button>
+                   <button type="button" class="pr-btn pr-btn-close" id="prCloseBtn" aria-label="Close">&times;</button>
+                 </div>
+               </div>
+               <div class="pr-body">
+                 <div class="pr-summary">${escapeHtml(summary)}</div>
+                 ${errorLines.length ? `<div class="pr-error-block">${errorLines.map(l => `<div class="pr-error-line">${escapeHtml(l)}</div>`).join('')}</div>` : ''}
+                 ${section('Failed', failedFiles, 'failed')}
+                 ${section('Pending (not yet attempted)', pendingFiles, 'pending')}
+                 ${section('Pushed successfully', doneFiles, 'done')}
+               </div>
+             </div>`;
+
+           if (!document.getElementById('pr-overlay-styles')) {
+             const style = document.createElement('style');
+             style.id = 'pr-overlay-styles';
+             style.textContent = `
+               .pr-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; display:flex; align-items:flex-end; justify-content:center; }
+               @media (min-width:640px) { .pr-overlay { align-items:center; } }
+               .pr-modal { background:var(--bg, #15161a); color:var(--text, #fff); width:100%; max-width:640px; max-height:85vh; border-radius:12px 12px 0 0; display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--border, #2a2b30); }
+               @media (min-width:640px) { .pr-modal { border-radius:12px; max-height:80vh; } }
+               .pr-header { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; background:var(--bad-bg, #3a1414); border-bottom:1px solid var(--bad, #e5484d); flex-shrink:0; }
+               .pr-header-title { font-weight:600; font-size:15px; }
+               .pr-header-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
+               .pr-btn { background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:inherit; border-radius:6px; padding:6px 10px; font-size:12px; cursor:pointer; }
+               .pr-btn:hover { background:rgba(255,255,255,0.18); }
+               .pr-btn-close { font-size:18px; line-height:1; padding:4px 9px; }
+               .pr-body { overflow-y:auto; padding:16px; }
+               .pr-summary { font-size:13px; opacity:0.9; margin-bottom:12px; }
+               .pr-error-block { background:rgba(0,0,0,0.25); border:1px solid var(--border, #2a2b30); border-radius:8px; padding:10px 12px; margin-bottom:16px; max-height:160px; overflow-y:auto; }
+               .pr-error-line { font-family:ui-monospace,monospace; font-size:11.5px; line-height:1.5; opacity:0.85; user-select:text; word-break:break-word; }
+               .pr-section { margin-bottom:14px; }
+               .pr-section-head { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em; opacity:0.6; margin-bottom:6px; }
+               .pr-section-body { border:1px solid var(--border, #2a2b30); border-radius:8px; overflow:hidden; }
+               .pr-row { display:flex; align-items:center; gap:8px; padding:7px 10px; font-size:12.5px; font-family:ui-monospace,monospace; border-bottom:1px solid var(--border, #23242a); }
+               .pr-row:last-child { border-bottom:none; }
+               .pr-row-icon { flex-shrink:0; width:14px; text-align:center; }
+               .pr-row-path { word-break:break-all; }
+               .pr-row-done { opacity:0.55; }
+               .pr-row-done .pr-row-icon { color:#3ecf6a; }
+               .pr-row-failed .pr-row-icon { color:#e5484d; }
+               .pr-row-pending .pr-row-icon { color:#f2b84b; }
+             `;
+             document.head.appendChild(style);
+           }
+
+           document.body.appendChild(overlay);
+           document.getElementById('prCloseBtn').onclick = () => overlay.remove();
+           overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+           document.getElementById('prCopyBtn').onclick = async () => {
+             try {
+               await navigator.clipboard.writeText(lastPushResultText);
+               showToast('Error copied to clipboard', 'good');
+             } catch (_) {
+               showToast('Could not copy — select the text manually', 'bad');
+             }
+           };
+         }
+
+         async function pushOneByOne(repo, label, originalLabel, filesToPush) {
+           filesToPush = filesToPush || fileState;
+           let successCount = 0;
+           let failCount = 0;
+           const branch = currentBranch();
+           const message = currentCommitMessage(null);
+
+           // Remember pushed files in small batches (not one storage write per
+           // file) so a refresh part-way through can resume.
+           let unsaved = [];
+           const flushProgress = () => {
+             if (unsaved.length) { recordPushed(repo, branch, unsaved); unsaved = []; }
+           };
+
+           for (const f of filesToPush) {
+             f.status = 'pushing';
+             renderQueue();
+             label.textContent = `Pushing ${f.originalName}...`;
+             try {
+               let sha;
+               try {
+                 const qs = new URLSearchParams({ repo, path: f.path });
+                 if (branch) qs.set('branch', branch);
+                 const getRes = await fetch(`${API_URL}?${qs.toString()}`);
+                 if (getRes.ok) {
+                   const existing = await getRes.json();
+                   if (existing && existing.sha) sha = existing.sha;
+                 }
+               } catch (_) { /* file probably doesn't exist yet */ }
+
+               const putRes = await fetch(API_URL, {
+                 method: 'PUT',
+                 headers: { 'Content-Type': 'application/json' },
+                 body: JSON.stringify({ repo, path: f.path, content: f.content, sha, branch, message: message || `Add ${f.path}` })
+               });
+
+               if (putRes.ok) {
+                 f.status = 'done';
+                 successCount++;
+                 unsaved.push({ path: f.path, size: f.size });
+                 f.content = '';
+                 if (unsaved.length >= 10) flushProgress();
+               } else {
+                 f.status = 'error';
+                 failCount++;
+               }
+             } catch (err) {
+               f.status = 'error';
+               failCount++;
+             }
+             renderQueue();
+           }
+
+           flushProgress();
+           label.textContent = originalLabel;
+
+           if (failCount === 0) {
+             finishCleanRun(repo, branch, `Pushed ${successCount} file${successCount === 1 ? '' : 's'} to GitHub`);
+           } else {
+             // Drop everything that actually landed; keep failures in the
+             // queue so the next push click only retries what's left.
+             fileState = fileState.filter(f => f.status !== 'done');
+             renderQueue();
+             showToast(`${successCount} pushed, ${failCount} failed — check status badges. Click push again to retry failed files.`, 'bad');
+           }
+         }
+
+         renderQueue();
+
+         // ══════════════════════════════════════════════════════════
+         // ORGANIZER — browse repo files, checkbox + move into a folder
+         // ══════════════════════════════════════════════════════════
+         const organizeBtn = document.getElementById('organizeBtn');
+         const organizeBtnLabel = document.getElementById('organizeBtnLabel');
+         const organizerStatus = document.getElementById('organizerStatus');
+         const organizerBody = document.getElementById('organizerBody');
+
+         let repoTree = [];       // flat list of { path, sha } for every file in the repo
+         let repoTreeLoadedFor = null; // which repo full_name the tree belongs to
+         let selectedPaths = new Set();
+         let selectedFolders = new Set(); // top-level folder names checked for batch deletion
+         let collapsedFolders = new Set(); // folder paths currently collapsed in the UI
+
+         organizeBtn.addEventListener('click', async () => {
+           const repo = repoSelect.value;
+           if (!repo || repo.indexOf('/') === -1) {
+             return showToast('Select a repository first', 'bad');
+           }
+           await loadRepoTree(repo);
+         });
+
+         // Loads the full repo tree in ONE request via the backend's
+         // listTree route (Git Data API, recursive=1) instead of recursing
+         // folder-by-folder through the Contents API. Falls back to the
+         // slower walkDir only if listTree fails for some reason (e.g. a
+         // backend that hasn't been redeployed with the new route yet).
+         async function loadRepoTree(repo) {
+           selectedPaths = new Set();
+           repoTree = [];
+           organizerBody.innerHTML = '';
+           organizerStatus.style.display = 'flex';
+           organizerStatus.innerHTML = spinnerHtml('Loading repository tree...');
+           organizeBtn.disabled = true;
+           organizeBtnLabel.textContent = 'Loading...';
+           let repoTreeTruncated = false;
+
+           try {
+             try {
+               const res = await fetch(`${API_URL}?listTree=${encodeURIComponent(repo)}&branch=${encodeURIComponent(currentBranch() || '')}`);
+               if (!res.ok) throw new Error('listTree unavailable');
+               const data = await res.json();
+               repoTree = data.files;
+               repoTreeTruncated = !!data.truncated;
+               if (data.truncated) {
+                 showToast('Repo is very large — tree may be incomplete (GitHub API limit)', 'bad');
+               }
+             } catch (fallbackErr) {
+               // Backend route missing/failed — fall back to the old walk.
+               repoTree = [];
+               await walkDir(repo, '');
+             }
+             repoTreeLoadedFor = repo;
+             reconcileTracked(repo, currentBranch(), repoTree, repoTreeTruncated);
+             organizerStatus.style.display = 'none';
+             renderOrganizer();
+           } catch (err) {
+             organizerStatus.style.display = 'flex';
+             organizerStatus.innerHTML = `<span style="color:var(--bad)">Couldn't load repo files — ${escapeHtml(err.message || 'unknown error')}</span>`;
+             organizerBody.innerHTML = '';
+           } finally {
+             organizeBtn.disabled = false;
+             organizeBtnLabel.textContent = 'Load repo files';
+           }
+         }
+
+         async function walkDir(repo, dirPath) {
+           const contentsPath = dirPath ? `${repo}/contents/${dirPath}` : `${repo}/contents`;
+           const res = await fetch(`${API_URL}?listFiles=${encodeURIComponent(contentsPath)}`);
+           if (!res.ok) {
+             const err = await res.json().catch(() => ({}));
+             throw new Error(err.error || `Failed to list ${dirPath || '/'}`);
+           }
+           const entries = await res.json();
+           for (const entry of entries) {
+             if (entry.type === 'dir') {
+               await walkDir(repo, entry.path);
+             } else if (entry.type === 'file') {
+               repoTree.push({ path: entry.path, sha: entry.sha, size: entry.size });
+             }
+           }
+         }
+
+         function spinnerHtml(text) {
+           return `<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="spin"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg><span>${escapeHtml(text)}</span>`;
+         }
+
+         // Group the flat file list by their TOP-LEVEL folder (first path
+         // segment) so the UI offers a single "delete this folder" action
+         // that covers everything nested underneath it — not just files
+         // that happen to sit directly inside it. Grouping by immediate
+         // parent instead would split deeply-nested repos (Next.js's
+         // components/ui, components/forms, app/(dashboard)/settings,
+         // etc.) into many leaf-level groups, forcing repeated clicks that
+         // look like file-by-file deletion even though each click is
+         // still a single-commit folder delete.
+         function groupByFolder(files) {
+           const groups = new Map();
+           const rootFiles = [];
+           for (const f of files) {
+             const firstSlash = f.path.indexOf('/');
+             if (firstSlash < 0) {
+               rootFiles.push(f);
+             } else {
+               const folder = f.path.slice(0, firstSlash);
+               if (!groups.has(folder)) groups.set(folder, []);
+               groups.get(folder).push(f);
+             }
+           }
+           return { rootFiles, groups };
+         }
+
+         function fileRowHtml(f) {
+           const checked = selectedPaths.has(f.path) ? 'checked' : '';
+           const lastSlash = f.path.lastIndexOf('/');
+           const dirPart = lastSlash >= 0 ? escapeHtml(f.path.slice(0, lastSlash + 1)) : '';
+           const namePart = escapeHtml(lastSlash >= 0 ? f.path.slice(lastSlash + 1) : f.path);
+           return `
+           <label class="organizer-row">
+             <input type="checkbox" data-path="${escapeHtml(f.path)}" ${checked} onchange="window.toggleOrganizerPath(this)">
+             <span class="organizer-row-path"><span class="dir-part">${dirPart}</span>${namePart}</span>
+             <button type="button" class="organizer-row-del" title="Delete this file" onclick="window.organizerDeleteOne('${escapeHtml(f.path).replace(/'/g, "\\'")}')">
+               <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+             </button>
+           </label>`;
+         }
+
+         function renderOrganizer() {
+           if (repoTree.length === 0) {
+             organizerBody.innerHTML = `<div class="organizer-empty">No files found in this repo</div>`;
+             return;
+           }
+
+           const sorted = [...repoTree].sort((a, b) => a.path.localeCompare(b.path));
+           const { rootFiles, groups } = groupByFolder(sorted);
+           const folderNames = [...groups.keys()].sort((a, b) => a.localeCompare(b));
+
+           const rootRows = rootFiles.map(fileRowHtml).join('');
+
+           const folderBlocks = folderNames.map(folder => {
+             const files = groups.get(folder);
+             const isCollapsed = collapsedFolders.has(folder);
+             const isChecked = selectedFolders.has(folder);
+             const rows = files.map(fileRowHtml).join('');
+             return `
+             <div class="organizer-folder" data-folder="${escapeHtml(folder)}">
+               <div class="organizer-folder-head">
+                 <input type="checkbox" class="organizer-folder-checkbox" data-folder="${escapeHtml(folder)}" ${isChecked ? 'checked' : ''} onchange="window.toggleOrganizerFolder(this)" title="Select this folder for batch delete">
+                 <button type="button" class="organizer-folder-toggle" onclick="window.organizerToggleFolder('${escapeHtml(folder).replace(/'/g, "\\'")}')" title="${isCollapsed ? 'Expand' : 'Collapse'}">
+                   <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="transform: rotate(${isCollapsed ? '-90' : '0'}deg); transition: transform .15s;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
+                 </button>
+                 <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink:0; color:var(--text-faint);"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
+                 <span class="organizer-folder-name">${escapeHtml(folder)}/</span>
+                 <span class="organizer-folder-count">${files.length} file${files.length === 1 ? '' : 's'}</span>
+                 <button type="button" class="organizer-folder-del organizer-folder-lift" title="Move everything inside this folder up to the repo root (one commit)" onclick="window.organizerLiftFolder('${escapeHtml(folder).replace(/'/g, "\\'")}')">
+                   Move to root
+                 </button>
+                 <button type="button" class="organizer-folder-del" title="Delete this whole folder in one commit" onclick="window.organizerDeleteFolder('${escapeHtml(folder).replace(/'/g, "\\'")}')">
+                   <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"></path></svg>
+                   Delete folder
+                 </button>
+               </div>
+               <div class="organizer-folder-rows" style="display:${isCollapsed ? 'none' : 'flex'};">${rows}</div>
+             </div>`;
+           }).join('');
+
+           const folderSelectionBar = selectedFolders.size > 0 ? `
+             <div class="organizer-folder-selection-bar" style="display:flex; align-items:center; gap:10px; padding:8px 0;">
+               <span class="organizer-count-pill">${selectedFolders.size} folder${selectedFolders.size === 1 ? '' : 's'} selected</span>
+               <button type="button" class="organizer-delete-btn" id="organizerDeleteFoldersBtn" onclick="window.organizerDeleteSelectedFolders()">
+                 <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"></path></svg>
+                 Delete selected folders (1 commit)
+               </button>
+               <button class="organizer-select-link" onclick="window.organizerClearFolderSelection()">clear</button>
+             </div>` : '';
+
+           organizerBody.innerHTML = `
+             <div class="organizer-controls-row">
+               <span class="organizer-count-pill" id="organizerCountPill">${selectedPaths.size} selected</span>
+               <div style="display:flex; gap:12px;">
+                 <button class="organizer-select-link" onclick="window.organizerSelectAll()">select all</button>
+                 <button class="organizer-select-link" onclick="window.organizerSelectNone()">clear</button>
+               </div>
+             </div>
+             ${folderSelectionBar}
+             <div class="organizer-list">${rootRows}${folderBlocks}</div>
+             <div class="organizer-move-row">
+               <input type="text" id="organizerFolderInput" placeholder="folder name, e.g. css">
+               <button class="organizer-move-btn" id="organizerMoveBtn" onclick="window.organizerMoveSelected()">
+                 <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                 Move
+               </button>
+             </div>
+             <div class="organizer-danger-row">
+               <button type="button" class="organizer-delete-btn" id="organizerDeleteSelectedBtn" onclick="window.organizerDeleteSelected()">
+                 <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"></path></svg>
+                 Delete selected
+               </button>
+               <button type="button" class="organizer-delete-btn organizer-delete-all-btn" id="organizerDeleteAllBtn" onclick="window.organizerDeleteAll()">
+                 <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"></path></svg>
+                 Delete ALL files
+               </button>
+             </div>`;
+         }
+
+         window.toggleOrganizerPath = (checkbox) => {
+           const path = checkbox.getAttribute('data-path');
+           if (checkbox.checked) selectedPaths.add(path);
+           else selectedPaths.delete(path);
+           const pill = document.getElementById('organizerCountPill');
+           if (pill) pill.textContent = `${selectedPaths.size} selected`;
+         };
+
+         window.organizerSelectAll = () => {
+           selectedPaths = new Set(repoTree.map(f => f.path));
+           renderOrganizer();
+         };
+         window.organizerSelectNone = () => {
+           selectedPaths = new Set();
+           renderOrganizer();
+         };
+
+         // ══════════════════════════════════════════════════════════
+         // DELETE FILES (single / selected / all / folder)
+         // ══════════════════════════════════════════════════════════
+         async function deleteOneFile(repo, f) {
+           const res = await fetch(API_URL, {
+             method: 'DELETE',
+             headers: { 'Content-Type': 'application/json' },
+             body: JSON.stringify({ repo, path: f.path, sha: f.sha, deleteFile: true, branch: currentBranch() })
+           });
+           if (!res.ok) {
+             const err = await res.json().catch(() => ({}));
+             throw new Error(err.error || `Failed to delete ${f.path}`);
+           }
+         }
+
+         window.organizerDeleteOne = async (path) => {
+           const repo = repoSelect.value;
+           if (!repo) return showToast('Select a repository first', 'bad');
+           const f = repoTree.find(x => x.path === path);
+           if (!f) return;
+           if (!confirm(`Delete ${path}? This cannot be undone.`)) return;
+
+           organizerStatus.style.display = 'flex';
+           organizerStatus.innerHTML = spinnerHtml(`Deleting ${path}...`);
+           try {
+             await deleteOneFile(repo, f);
+             await reloadOrganizerFromGitHub(repo);
+             if (repoTree.some(x => x.path === path)) throw new Error(`GitHub still reports ${path}; deletion was not verified.`);
+             renderOrganizer();
+             showToast(`Deleted ${path} (verified on GitHub)`, 'good');
+           } catch (err) {
+             showToast(err.message || 'Delete failed', 'bad');
+           } finally {
+             organizerStatus.style.display = 'none';
+           }
+         };
+
+         window.organizerToggleFolder = (folder) => {
+           if (collapsedFolders.has(folder)) collapsedFolders.delete(folder);
+           else collapsedFolders.add(folder);
+           renderOrganizer();
+         };
+
+         // Checking a folder's checkbox adds it to a batch-delete selection
+         // instead of deleting it immediately — this is what lets you pick
+         // several folders before deleting any of them.
+         window.toggleOrganizerFolder = (checkbox) => {
+           const folder = checkbox.getAttribute('data-folder');
+           if (checkbox.checked) selectedFolders.add(folder);
+           else selectedFolders.delete(folder);
+           renderOrganizer();
+         };
+
+         window.organizerClearFolderSelection = () => {
+           selectedFolders = new Set();
+           renderOrganizer();
+         };
+
+         // Deletes every checked folder (and everything nested under each)
+         // in a SINGLE commit, however many folders are selected — it just
+         // expands the selection to the full set of file paths under those
+         // folders and hands them to the same deletePaths backend route
+         // that organizerDeleteSelected/organizerDeleteAll use.
+         window.organizerDeleteSelectedFolders = async () => {
+           const repo = repoSelect.value;
+           if (!repo) return showToast('Select a repository first', 'bad');
+           if (selectedFolders.size === 0) return showToast('Check at least one folder', 'bad');
+
+           const folders = [...selectedFolders];
+           const targets = repoTree.filter(f => folders.some(folder => f.path.startsWith(`${folder}/`)));
+           if (targets.length === 0) return showToast('No files found in the selected folders', 'bad');
+
+           const folderList = folders.map(f => `${f}/`).join(', ');
+           if (!confirm(`Delete ${folders.length} folder${folders.length === 1 ? '' : 's'} (${folderList}) — ${targets.length} file${targets.length === 1 ? '' : 's'} total — in ONE commit? This cannot be undone.`)) return;
+
+           const delBtn = document.getElementById('organizerDeleteSelectedBtn');
+           const delAllBtn = document.getElementById('organizerDeleteAllBtn');
+           const delFoldersBtn = document.getElementById('organizerDeleteFoldersBtn');
+           if (delBtn) delBtn.disabled = true;
+           if (delAllBtn) delAllBtn.disabled = true;
+           if (delFoldersBtn) delFoldersBtn.disabled = true;
+           organizerStatus.style.display = 'flex';
+           organizerStatus.innerHTML = spinnerHtml(`Deleting ${folders.length} folder${folders.length === 1 ? '' : 's'} (${targets.length} file${targets.length === 1 ? '' : 's'}, 1 commit)...`);
+
+           try {
+             const data = await deleteManyInOneCommit(repo, targets.map(f => f.path));
+             await reloadOrganizerFromGitHub(repo);
+             const remaining = new Set(repoTree.map(f => f.path));
+             const stillPresent = targets.filter(f => remaining.has(f.path));
+             if (stillPresent.length) throw new Error(`GitHub still reports ${stillPresent.length} file(s); deletion was not verified.`);
+             renderOrganizer();
+             showToast(`Deleted ${data.deletedCount ?? targets.length} file${(data.deletedCount ?? targets.length) === 1 ? '' : 's'} in ${folders.length} folder${folders.length === 1 ? '' : 's'} (verified on GitHub)`, 'good');
+           } catch (err) {
+             showToast(err.message || 'Folder delete failed', 'bad');
+           } finally {
+             organizerStatus.style.display = 'none';
+             if (delBtn) delBtn.disabled = false;
+             if (delAllBtn) delAllBtn.disabled = false;
+             if (delFoldersBtn) delFoldersBtn.disabled = false;
+           }
+         };
+
+         // Deletes an entire folder (and everything nested inside it) in a
+         // SINGLE commit via the backend's Git Trees API route, instead of
+         // looping deleteOneFile() across every file in the folder.
+         window.organizerLiftFolder = async (folder) => {
+           const repo = repoSelect.value;
+           if (!repo) return showToast('Select a repository first', 'bad');
+           const count = repoTree.filter(f => f.path.startsWith(`${folder}/`)).length;
+           if (count === 0) return showToast('No files found in that folder', 'bad');
+           if (!confirm(`Move everything inside "${folder}/" up to the repo root (${count} file${count === 1 ? '' : 's'}), keeping sub-folders? The "${folder}/" folder will disappear. One commit.`)) return;
+
+           organizerStatus.style.display = 'flex';
+           organizerStatus.innerHTML = spinnerHtml(`Moving ${folder}/ contents to root (${count} files, one commit)...`);
+           try {
+             const res = await fetch(API_URL, {
+               method: 'POST',
+               headers: { 'Content-Type': 'application/json' },
+               body: JSON.stringify({ repo, path: folder, liftFolder: true, branch: currentBranch() })
+             });
+             const data = await res.json().catch(() => ({}));
+             if (!res.ok) throw new Error(data.error || `Failed to move ${folder}/ to root`);
+             await reloadOrganizerFromGitHub(repo);
+             collapsedFolders.delete(folder);
+             renderOrganizer();
+             showToast(`Moved ${data.movedCount ?? count} files from ${folder}/ to the repo root`, 'good');
+           } catch (err) {
+             showToast(err.message || 'Move to root failed', 'bad');
+           } finally {
+             organizerStatus.style.display = 'none';
+           }
+         };
+
+         window.organizerDeleteFolder = async (folder) => {
+           const repo = repoSelect.value;
+           if (!repo) return showToast('Select a repository first', 'bad');
+           const count = repoTree.filter(f => f.path.startsWith(`${folder}/`)).length;
+           if (count === 0) return showToast('No files found in that folder', 'bad');
+           if (!confirm(`Delete the entire folder "${folder}/" (${count} file${count === 1 ? '' : 's'})? This happens in one commit and cannot be undone.`)) return;
+
+           organizerStatus.style.display = 'flex';
+           organizerStatus.innerHTML = spinnerHtml(`Deleting folder ${folder}/ (${count} file${count === 1 ? '' : 's'} in one commit)...`);
+           const delBtn = document.getElementById('organizerDeleteSelectedBtn');
+           const delAllBtn = document.getElementById('organizerDeleteAllBtn');
+           if (delBtn) delBtn.disabled = true;
+           if (delAllBtn) delAllBtn.disabled = true;
+
+           try {
+             const res = await fetch(API_URL, {
+               method: 'DELETE',
+               headers: { 'Content-Type': 'application/json' },
+               body: JSON.stringify({ repo, path: folder, deleteFolder: true, branch: currentBranch() })
+             });
+             if (!res.ok) {
+               const err = await res.json().catch(() => ({}));
+               throw new Error(err.error || `Failed to delete folder ${folder}`);
+             }
+             const data = await res.json();
+             await reloadOrganizerFromGitHub(repo);
+             const remaining = new Set(repoTree.map(f => f.path));
+             const stillPresent = [...remaining].filter(p => p.startsWith(`${folder}/`));
+             if (stillPresent.length) throw new Error(`GitHub still reports ${stillPresent.length} file(s) in ${folder}/; deletion was not verified.`);
+             collapsedFolders.delete(folder);
+             renderOrganizer();
+             showToast(`Deleted folder ${folder}/ (${data.deletedCount ?? count} files, verified on GitHub)`, 'good');
+           } catch (err) {
+             showToast(err.message || 'Folder delete failed', 'bad');
+           } finally {
+             organizerStatus.style.display = 'none';
+             if (delBtn) delBtn.disabled = false;
+             if (delAllBtn) delAllBtn.disabled = false;
+           }
+         };
+
+         // Deletes a set of paths in a SINGLE commit via the backend's Git
+         // Trees API route (same approach as organizerDeleteFolder above),
+         // instead of looping deleteOneFile() once per path.
+         async function deleteManyInOneCommit(repo, paths) {
+           const res = await fetch(API_URL, {
+             method: 'DELETE',
+             headers: { 'Content-Type': 'application/json' },
+             body: JSON.stringify({ repo, deletePaths: paths, branch: currentBranch() })
+           });
+           if (!res.ok) {
+             const err = await res.json().catch(() => ({}));
+             throw new Error(err.error || 'Failed to delete files');
+           }
+           return res.json();
+         }
+
+         // Always re-read GitHub after a destructive operation. The UI must
+         // never report deletion merely because a local array was filtered.
+         async function reloadOrganizerFromGitHub(repo) {
+           const qs = new URLSearchParams({ listTree: repo });
+           const branch = currentBranch();
+           if (branch) qs.set('branch', branch);
+           const res = await fetch(`${API_URL}?${qs.toString()}`);
+           const data = await res.json().catch(() => ({}));
+           if (!res.ok) throw new Error(data.error || 'Could not verify the repository after deletion');
+           if (!Array.isArray(data.files)) throw new Error('GitHub returned an invalid repository file list');
+           repoTree = data.files;
+           repoTreeLoadedFor = repo;
+           selectedPaths = new Set();
+           selectedFolders = new Set();
+           // Anything just deleted must not stay "remembered as pushed".
+           reconcileTracked(repo, currentBranch(), repoTree, !!data.truncated);
+           refreshSkips();
+           return repoTree;
+         }
+
+         window.organizerDeleteSelected = async () => {
+           const repo = repoSelect.value;
+           if (!repo) return showToast('Select a repository first', 'bad');
+           if (selectedPaths.size === 0) return showToast('Checkbox at least one file', 'bad');
+
+           const targets = repoTree.filter(f => selectedPaths.has(f.path));
+           if (!confirm(`Delete ${targets.length} selected file${targets.length === 1 ? '' : 's'} in one commit? This cannot be undone.`)) return;
+
+           const delBtn = document.getElementById('organizerDeleteSelectedBtn');
+           const delAllBtn = document.getElementById('organizerDeleteAllBtn');
+           if (delBtn) delBtn.disabled = true;
+           if (delAllBtn) delAllBtn.disabled = true;
+           organizerStatus.style.display = 'flex';
+           organizerStatus.innerHTML = spinnerHtml(`Deleting ${targets.length} file${targets.length === 1 ? '' : 's'} (1 commit)...`);
+
+           try {
+             const data = await deleteManyInOneCommit(repo, targets.map(f => f.path));
+             await reloadOrganizerFromGitHub(repo);
+             const remaining = new Set(repoTree.map(f => f.path));
+             const stillPresent = targets.filter(f => remaining.has(f.path));
+             if (stillPresent.length) throw new Error(`GitHub still reports ${stillPresent.length} selected file(s); deletion was not verified.`);
+             renderOrganizer();
+             showToast(`Deleted ${data.deletedCount ?? targets.length} file${(data.deletedCount ?? targets.length) === 1 ? '' : 's'} (verified on GitHub)`, 'good');
+           } catch (err) {
+             showToast(err.message || 'Delete failed', 'bad');
+           } finally {
+             organizerStatus.style.display = 'none';
+             if (delBtn) delBtn.disabled = false;
+             if (delAllBtn) delAllBtn.disabled = false;
+           }
+         };
+
+         window.organizerDeleteAll = async () => {
+           const repo = repoSelect.value;
+           if (!repo) return showToast('Select a repository first', 'bad');
+           if (repoTree.length === 0) return showToast('No files to delete', 'bad');
+
+           const confirmText = `delete all ${repoTree.length}`;
+           const typed = prompt(`This will permanently delete ALL ${repoTree.length} files in ${repo} in a single commit.\n\nType "${confirmText}" to confirm:`);
+           if (typed !== confirmText) {
+             if (typed !== null) showToast('Confirmation text did not match — cancelled', 'bad');
+             return;
+           }
+
+           const delBtn = document.getElementById('organizerDeleteSelectedBtn');
+           const delAllBtn = document.getElementById('organizerDeleteAllBtn');
+           if (delBtn) delBtn.disabled = true;
+           if (delAllBtn) delAllBtn.disabled = true;
+           organizerStatus.style.display = 'flex';
+           organizerStatus.innerHTML = spinnerHtml(`Deleting all ${repoTree.length} files (1 commit)...`);
+
+           try {
+             const res = await fetch(API_URL, {
+               method: 'DELETE',
+               headers: { 'Content-Type': 'application/json' },
+               body: JSON.stringify({ repo, deleteAll: true, branch: currentBranch() })
+             });
+             if (!res.ok) {
+               const err = await res.json().catch(() => ({}));
+               throw new Error(err.error || 'Failed to delete all files');
+             }
+             const data = await res.json();
+             await reloadOrganizerFromGitHub(repo);
+             if (repoTree.length) throw new Error(`GitHub still reports ${repoTree.length} file(s); delete-all was not verified.`);
+             renderOrganizer();
+             showToast(`Deleted all ${data.deletedCount ?? 0} files (verified on GitHub)`, 'good');
+           } catch (err) {
+             showToast(err.message || 'Delete all failed', 'bad');
+           } finally {
+             organizerStatus.style.display = 'none';
+             if (delBtn) delBtn.disabled = false;
+             if (delAllBtn) delAllBtn.disabled = false;
+           }
+         };
+
+         window.organizerMoveSelected = async () => {
+           const repo = repoSelect.value;
+           const folderInput = document.getElementById('organizerFolderInput');
+           const moveBtn = document.getElementById('organizerMoveBtn');
+           let folder = (folderInput.value || '').trim().replace(/^\/+|\/+$/g, '');
+           const branch = currentBranch();
+
+           if (!folder) return showToast('Enter a folder name first', 'bad');
+           if (selectedPaths.size === 0) return showToast('Checkbox at least one file', 'bad');
+
+           const targets = repoTree.filter(f => selectedPaths.has(f.path));
+           moveBtn.disabled = true;
+           organizerStatus.style.display = 'flex';
+
+           let moved = 0, failed = 0;
+           const movedFrom = new Set();
+           for (const f of targets) {
+             const leafName = f.path.slice(f.path.lastIndexOf('/') + 1);
+             const newPath = `${folder}/${leafName}`;
+
+             if (newPath === f.path) { moved++; continue; }
+
+             organizerStatus.innerHTML = spinnerHtml(`Moving ${leafName} (${moved + failed + 1}/${targets.length})...`);
+
+             try {
+               const getQs = new URLSearchParams({ repo, path: f.path });
+               if (branch) getQs.set('branch', branch);
+               const getRes = await fetch(`${API_URL}?${getQs.toString()}`);
+               if (!getRes.ok) throw new Error('read failed');
+               const fileData = await getRes.json();
+
+               let destSha;
+               try {
+                 const destQs = new URLSearchParams({ repo, path: newPath });
+                 if (branch) destQs.set('branch', branch);
+                 const destRes = await fetch(`${API_URL}?${destQs.toString()}`);
+                 if (destRes.ok) {
+                   const destData = await destRes.json();
+                   if (destData && destData.sha) destSha = destData.sha;
+                 }
+               } catch (_) { /* destination doesn't exist yet, that's fine */ }
+
+               const putRes = await fetch(API_URL, {
+                 method: 'PUT',
+                 headers: { 'Content-Type': 'application/json' },
+                 body: JSON.stringify({ repo, path: newPath, content: fileData.content, sha: destSha, branch, message: `Move ${f.path} to ${newPath}` })
+               });
+               if (!putRes.ok) throw new Error('write failed');
+
+               const delRes = await fetch(API_URL, {
+                 method: 'DELETE',
+                 headers: { 'Content-Type': 'application/json' },
+                 body: JSON.stringify({ repo, path: f.path, sha: fileData.sha, deleteFile: true, branch, message: `Remove ${f.path} (moved to ${newPath})` })
+               });
+               if (!delRes.ok) throw new Error('delete of original failed');
+
+               movedFrom.add(f.path);
+               f.path = newPath;
+               moved++;
+             } catch (err) {
+               failed++;
+             }
+           }
+
+           organizerStatus.style.display = 'none';
+           moveBtn.disabled = false;
+           selectedPaths = new Set();
+           if (movedFrom.size) untrackPaths(repo, branch || '', p => movedFrom.has(p));
+           renderOrganizer();
+
+           if (failed === 0) {
+             showToast(`Moved ${moved} file${moved === 1 ? '' : 's'} into ${folder}/`, 'good');
+           } else {
+             showToast(`${moved} moved, ${failed} failed`, 'bad');
+           }
+         };
+
+         // ══════════════════════════════════════════════════════════
+         // DOWNLOAD REPO AS ZIP
+         // ══════════════════════════════════════════════════════════
+         const downloadZipBtn = document.getElementById('downloadZipBtn');
+         const downloadZipBtnLabel = document.getElementById('downloadZipBtnLabel');
+
+         downloadZipBtn.addEventListener('click', async () => {
+           const repoFull = repoSelect.value;
+           if (!repoFull || repoFull.indexOf('/') === -1) {
+             return showToast('Select a repository first', 'bad');
+           }
+           if (typeof JSZip === 'undefined') {
+             return showToast('Zip library failed to load — check your connection', 'bad');
+           }
+
+           downloadZipBtn.disabled = true;
+           const originalLabel = downloadZipBtnLabel.textContent;
+
+           try {
+             let files;
+             if (repoTreeLoadedFor === repoFull && repoTree.length > 0) {
+               files = repoTree;
+             } else {
+               downloadZipBtnLabel.textContent = 'Scanning...';
+               const tmp = [];
+               const prevTree = repoTree;
+               repoTree = tmp;
+               await walkDir(repoFull, '');
+               files = tmp;
+               repoTree = prevTree;
+             }
+
+             if (files.length === 0) {
+               showToast('No files found in this repo', 'bad');
+               return;
+             }
+
+             // Fetch file contents via the backend's getBlobs route, which
+             // fans requests out to GitHub concurrently server-side, instead
+             // of awaiting one Contents-API fetch per file here in a
+             // sequential for-loop (that was the "zips 1 by 1, takes
+             // forever" bottleneck on big repos — 500+ files meant 500+
+             // serial round trips). Chunk the file list so each request body
+             // and each backend invocation stays reasonably sized, and run a
+             // few chunks in flight at once.
+             const DOWNLOAD_CHUNK_SIZE = 150;
+             const DOWNLOAD_CHUNK_CONCURRENCY = 3;
+             const chunks = [];
+             for (let i = 0; i < files.length; i += DOWNLOAD_CHUNK_SIZE) {
+               chunks.push(files.slice(i, i + DOWNLOAD_CHUNK_SIZE));
+             }
+
+             const zip = new JSZip();
+             let done = 0;
+             const failedPaths = [];
+             let nextChunkIndex = 0;
+
+             async function downloadWorker() {
+               while (nextChunkIndex < chunks.length) {
+                 const chunk = chunks[nextChunkIndex++];
+                 const res = await fetch(API_URL, {
+                   method: 'POST',
+                   headers: { 'Content-Type': 'application/json' },
+                   body: JSON.stringify({
+                     repo: repoFull,
+                     getBlobs: true,
+                     files: chunk.map(f => ({ path: f.path, sha: f.sha, size: f.size }))
+                   })
+                 });
+                 if (!res.ok) {
+                   const err = await res.json().catch(() => ({}));
+                   failedPaths.push(...chunk.map(f => f.path));
+                   done += chunk.length;
+                   downloadZipBtnLabel.textContent = `Zipping ${done}/${files.length}...`;
+                   continue;
+                 }
+                 const data = await res.json();
+                 const got = new Set();
+                 for (const b of (data.blobs || [])) {
+                   got.add(b.path);
+                   try {
+                     const raw = typeof b.content === 'string' ? b.content : '';
+                     if (b.encoding === 'utf-8') zip.file(b.path, raw);
+                     else zip.file(b.path, raw.replace(/\s/g, ''), { base64: true });
+                   } catch (_) { failedPaths.push(b.path); }
+                 }
+                 for (const f of chunk) {
+                   if (!got.has(f.path)) failedPaths.push(f.path);
+                 }
+                 done += chunk.length;
+                 downloadZipBtnLabel.textContent = `Zipping ${Math.min(done, files.length)}/${files.length}...`;
+               }
+             }
+
+             await Promise.all(Array.from({ length: Math.min(DOWNLOAD_CHUNK_CONCURRENCY, chunks.length) }, downloadWorker));
+
+             if (failedPaths.length > 0) {
+               showToast(`${failedPaths.length} file${failedPaths.length === 1 ? '' : 's'} could not be fetched and were skipped`, 'bad');
+             }
+
+             downloadZipBtnLabel.textContent = 'Building zip...';
+             let blob;
+             try { blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }); }
+             catch (_) { blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' }); }
+             const repoName = repoFull.split('/')[1] || repoFull;
+             const url = URL.createObjectURL(blob);
+             const a = document.createElement('a');
+             a.href = url;
+             a.download = `${repoName}.zip`;
+             document.body.appendChild(a);
+             a.click();
+             a.remove();
+             URL.revokeObjectURL(url);
+
+             showToast(`Downloaded ${repoName}.zip (${files.length} files)`, 'good');
+           } catch (err) {
+             showToast(`Zip failed — ${err.message || 'unknown error'}`, 'bad');
+           } finally {
+             downloadZipBtn.disabled = false;
+             downloadZipBtnLabel.textContent = originalLabel;
+           }
+         });
+      </script>
+   </body>
+</html>
